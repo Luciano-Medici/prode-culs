@@ -14,12 +14,13 @@
     if (D.modo === "demo" && qs.get("ahora")) { const t = Date.parse(qs.get("ahora") + (qs.get("ahora").length <= 16 ? ":00-03:00" : "")); if (!isNaN(t)) return t; }
     return Date.now();
   }
-  const cerrada = j => ahora() >= Date.parse(j.cierre);
-  const horaCierre = j => { const d = new Date(j.cierre); return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Argentina/Cordoba" }); };
+  // cada partido se cierra a la hora en que empieza
+  const cerradoP = m => ahora() >= Date.parse(m.inicio);
+  const cerrada = j => j.partidos.every(cerradoP);
 
   /* ---------- estado del borrador (queda en el celular hasta enviar) ---------- */
   const KEY = "prode-culs-borrador";
-  const st = { i: 0, p: {}, a: {}, f: { nombre: "", apellido: "", dni: "", mail: "", ig: "", sigo: false, acepto: false }, enviada: false, dniEnviado: "", origen: "" };
+  const st = { i: 0, p: {}, a: {}, f: { nombre: "", apellido: "", dni: "", mail: "", ig: "", club: "", sigo: false, acepto: false, promos: false }, enviada: false, dniEnviado: "", origen: "" };
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) Object.assign(st, s); } catch (e) {}
   if (qs.get("origen")) st.origen = qs.get("origen").slice(0, 30);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
@@ -35,8 +36,9 @@
   const hero = (img, alt, frac) => `<img class="photo" src="img/${img}.jpg" alt="${esc(alt || "")}">`;
 
   function completo(m) { const p = st.p[m.id]; return p && p.l != null && p.v != null && p.c; }
-  function abiertos() { return C.JORNADAS.filter(j => !cerrada(j)).flatMap(j => j.partidos); }
-  function faltantes() { const out = []; C.JORNADAS.forEach(j => { if (!cerrada(j) && !j.partidos.every(completo)) out.push(j); }); return out; }
+  function abiertos() { return C.JORNADAS.flatMap(j => j.partidos).filter(m => !cerradoP(m)); }
+  function faltantes() { return C.JORNADAS.filter(j => j.partidos.some(m => !cerradoP(m) && !completo(m))); }
+  function sinResponder() { return C.HISTORIAS.filter(h => !st.a["h" + h.n]); }
 
   function predText(m, p) {
     if (!p || p.l == null || p.v == null) return "Cargá el resultado para ver tu pronóstico.";
@@ -50,13 +52,13 @@
     const env = st.enviada;
     return `<div class="cover"><div class="hero" data-trama="0.38">${hero("cover", "Jugadora con palo CULS al hombro")}${tags("00")}
       <div class="titular">
-        ${boxes(["Ganá un año", "de sponsoreo/"], "inv")}
-        ${boxes(["<s>Cambiá</s> Acertá", "el juego."], "verde", "b2")}
+        ${boxes(["Ganá un año", "de sponsoreo/"], "naranja")}
+        ${boxes(["Jugá al", "prode."], "naranja", "b2")}
       </div>
       <div class="meta"><div class="marca"><span class="logo" role="img" aria-label="CULS"></span><small>PRODE</small></div><span class="sub">${C.EVENTO}<br>${C.SEDE} ${C.FECHAS}</span></div></div>
       <div class="foot">
-        <div class="just">Pronosticá los partidos. Conocé la marca. <span class="hl">Ganá un año de sponsoreo.</span></div>
-        ${env ? `<a class="cta" href="#/mi-cartilla">Ver mi cartilla <span>→</span></a>` : `<button class="cta" type="button" data-go="1">${st.i > 1 ? "Seguir mi prode" : "Jugar el prode"} <span>→</span></button>`}
+        <div class="just">Pronosticá los partidos. Conocé la marca. <span class="hl">Acertá el juego.</span></div>
+        ${env ? `<a class="cta" href="#/mi-cartilla">Ver mi cartilla <span>→</span></a>` : `<button class="cta naranja" type="button" data-go="1">${st.i > 1 ? "Seguir mi prode" : "Jugá al prode"} <span>→</span></button>`}
         <div class="alt"><a class="link" href="#/tablas">Ver las tablas</a><a class="link" href="#/mi-cartilla">Ya jugué</a></div>
       </div></div>`;
   }
@@ -74,22 +76,22 @@
      </div>
      <h3 class="sec">Premios</h3>
      <div class="prizes">
-      <div class="prize"><span class="n"></span><div><h4>Premio del día</h4><p>Se sortea entre los mejores puntajes de cada jornada.</p></div></div>
+      <div class="prize"><span class="n"></span><div><h4>Premio del día</h4><p>Se sortea entre los mejores puntajes de cada jornada a través de nuestras redes sociales.</p></div></div>
       <div class="prize big"><span class="n"></span><div><h4>Un año de sponsoreo CULS</h4><p>Para los primeros puestos de la tabla general.</p></div></div>
      </div>
      <p class="note-s">Cargás toda la cartilla de una vez y la enviás con tus datos. Una vez enviada no se puede cambiar.</p>
-     <p class="note-s">Si te sumás con el torneo empezado, las jornadas que ya cerraron quedan bloqueadas y suman 0.</p>
-     <p class="note-s">Las preguntas sobre CULS que aparecen entre jornadas no suman puntos: sirven para desempatar.</p>
+     <p class="note-s">Cada partido se cierra a la hora en que empieza. Si te sumás con el torneo empezado, los partidos que ya cerraron quedan bloqueados y suman 0.</p>
+     <p class="note-s">Las preguntas sobre CULS no suman puntos, pero son obligatorias. Si hay empate, desempatan.</p>
      </div></div>`;
   }
 
   /* ----- jornada ----- */
   function vJornada(j) {
-    const off = cerrada(j) || st.enviada;
     const ms = j.partidos.map(m => {
+      const cerr = cerradoP(m), off = cerr || st.enviada;
       const p = st.p[m.id] || {}; const v = k => p[k] == null ? "–" : p[k];
       const dis = off ? "disabled" : "";
-      return `<div class="match ${off ? "locked" : ""}"><div class="top"><span class="cat">${m.cat}</span><span class="time">${m.hora} h</span></div>
+      return `<div class="match ${off ? "locked" : ""}"><div class="top"><span class="cat">${m.cat}</span><span class="time">${cerr ? "Cerrado" : "Cierra " + m.hora + " h"}</span></div>
        <div class="score">
         <div class="team"><b>${m.local}</b>${EQ[m.local]}</div>
         <div class="step"><button type="button" data-st="${m.id}|l|-1" ${dis} aria-label="Restar gol ${EQ[m.local]}">−</button><output class="${p.l == null ? "empty" : ""}">${v("l")}</output><button type="button" data-st="${m.id}|l|1" ${dis} aria-label="Sumar gol ${EQ[m.local]}">+</button></div>
@@ -99,15 +101,15 @@
        </div>
        <div class="q"><div class="lbl"><span>¿En qué cuarto llega el primer gol?</span><span>+${C.PUNTOS.cuarto}</span></div>
         <div class="qchips" role="group" aria-label="Cuarto del primer gol">${["1", "2", "3", "4", "0"].map(q => `<button type="button" data-q="${m.id}|${q}" ${dis} aria-pressed="${p.c === q}">${q === "0" ? "Sin gol" : q + "º"}</button>`).join("")}</div></div>
-       <div class="pick">${cerrada(j) ? "Jornada cerrada: este partido ya no se puede pronosticar." : predText(m, p)}</div></div>`;
+       <div class="pick">${cerr ? "Este partido ya empezó: no se puede pronosticar." : predText(m, p)}</div></div>`;
     }).join("");
-    const done = j.partidos.every(completo);
-    const foot = cerrada(j) ? '<span class="chip lock">Jornada cerrada</span> Suma 0 puntos para quien se sumó después del cierre.'
-      : st.enviada ? '<span class="chip ok">Cartilla enviada</span>'
-      : done ? '<span class="chip ok">Jornada cargada</span>' : "Cargá los dos partidos para poder enviar la cartilla.";
+    const abiertosJ = j.partidos.filter(m => !cerradoP(m)), done = abiertosJ.every(completo);
+    const foot = st.enviada ? '<span class="chip ok">Cartilla enviada</span>'
+      : !abiertosJ.length ? '<span class="chip lock">Jornada cerrada</span> Suma 0 puntos para quien se sumó después.'
+      : done ? '<span class="chip ok">Jornada cargada</span>' : "Cargá los partidos abiertos para poder enviar la cartilla.";
     return `<div class="jhero hero" data-trama="0.36">${hero(j.img)}${tags(pad2(j.n) + "/" + pad2(C.JORNADAS.length))}
      <div class="num"><span class="sym"></span><span>Jornada ${pad2(j.n)}</span></div>${boxes(j.titulo, j.color)}</div>
-     <div class="jmeta"><span>${j.fecha}</span>${cerrada(j) ? '<span class="close off">Cerrada</span>' : `<span class="close">Cierra ${horaCierre(j)} h</span>`}</div>
+     <div class="jmeta"><span>${j.fecha}</span>${cerrada(j) ? '<span class="close off">Cerrada</span>' : '<span class="close">Cada partido cierra cuando empieza</span>'}</div>
      ${ms}<div class="jfoot">${foot}</div>`;
   }
 
@@ -120,17 +122,16 @@
     return `<div class="story"><div class="shero hero">${hero(h.img)}${tags("H" + h.n)}${boxes(h.titulo, h.color)}</div>
      <div class="chap"><span>Historia ${pad2(h.n)}</span><span>${h.cap}</span></div>
      ${lines}${h.bajada ? `<div class="txt"><p class="lead">${h.bajada}</p></div>` : ""}${feat}${mats}
-     <div class="quiz"><div class="h"><span class="sym"></span>Pregunta de desempate</div><p class="qq">${h.pregunta}</p>
+     <div class="quiz"><div class="h"><span class="sym"></span>Pregunta CULS</div><p class="qq">${h.pregunta}</p>
       <div class="opts" role="group" aria-label="${esc(h.pregunta)}">${h.opciones.map((o, k) => `<button type="button" data-a="h${h.n}|${k}" ${st.enviada ? "disabled" : ""} aria-pressed="${a === o}">${o}</button>`).join("")}</div>
-      <div class="saved">${a ? "Respuesta guardada. Se usa si hay empate en puntos." : "Elegí una opción."}</div></div></div>`;
+      <div class="saved">${a ? "Respuesta guardada." : "Elegí una opción."}</div></div></div>`;
   }
 
   /* ----- registro ----- */
   function vRegistro() {
     const f = st.f, ab = abiertos(), cargados = ab.filter(completo).length, pq = C.HISTORIAS.filter(h => st.a["h" + h.n]).length;
-    const falt = faltantes(); const sinResp = C.HISTORIAS.filter(h => !st.a["h" + h.n]);
-    const miss = falt.length ? `<div class="missing"><b>Te faltan partidos por cargar.</b> Completalos para poder enviar:<ul>${falt.map(j => `<li><button type="button" data-go="${idx("j" + j.n)}">Jornada ${j.n}</button></li>`).join("")}</ul></div>`
-      : sinResp.length ? `<div class="missing">Te quedan preguntas de desempate sin responder. Podés enviar igual, pero sirven si empatás en puntos.<ul>${sinResp.map(h => `<li><button type="button" data-go="${idx("h" + h.n)}">Historia ${h.n}</button></li>`).join("")}</ul></div>` : "";
+    const falt = faltantes(); const sinResp = sinResponder();
+    const miss = (falt.length || sinResp.length) ? `<div class="missing"><b>Te falta completar algunas pantallas.</b> Tocá cada una para terminarla:<ul>${falt.map(j => `<li><button type="button" data-go="${idx("j" + j.n)}">Jornada ${j.n}</button></li>`).join("")}${sinResp.map(h => `<li><button type="button" data-go="${idx("h" + h.n)}">Pregunta ${h.n}</button></li>`).join("")}</ul></div>` : "";
     return `<div class="hero" style="height:150px;background:var(--gris)">${tags("✓")}<div class="boxes claro" style="position:absolute;left:14px;bottom:14px;z-index:3"><span style="font-size:36px">Último</span><span style="font-size:36px">paso/</span></div></div>
      <form class="form" id="frm" novalidate>
       <div class="summary"><div><b>${cargados}/${ab.length}</b>Partidos</div><div><b>${pq}/${C.HISTORIAS.length}</b>Preguntas</div><div><b>${C.JORNADAS.filter(j => !cerrada(j)).length}</b>Jornadas</div></div>
@@ -141,9 +142,11 @@
       </div>
       <div class="field"><label for="f-dni">DNI</label><input id="f-dni" inputmode="numeric" autocomplete="off" value="${esc(f.dni)}" placeholder="Sin puntos"></div>
       <div class="field"><label for="f-mail">Mail</label><input id="f-mail" type="email" inputmode="email" autocomplete="email" value="${esc(f.mail)}" placeholder="Para avisarte si ganás"></div>
+      <div class="field"><label for="f-club">Club en el que jugás</label><input id="f-club" autocomplete="off" value="${esc(f.club || "")}" placeholder="Si no jugás, dejalo vacío"></div>
       <div class="field"><label for="f-ig">Instagram</label><input id="f-ig" autocomplete="off" autocapitalize="off" value="${esc(f.ig)}" placeholder="@usuario"></div>
-      <label class="check"><input id="f-sigo" type="checkbox" ${f.sigo ? "checked" : ""}><span>Sigo a <a href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener"><b>@${C.INSTAGRAM}</b></a> en Instagram.</span></label>
+      <label class="check"><input id="f-sigo" type="checkbox" ${f.sigo ? "checked" : ""}><span>Sigo a <a href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener"><b>@${C.INSTAGRAM}</b></a> en Instagram.<small class="sub-c">Seguir a CULS es obligatorio para participar del sponsoreo.</small></span></label>
       <label class="check"><input id="f-acepto" type="checkbox" ${f.acepto ? "checked" : ""}><span>Acepto las <a href="bases.html" target="_blank" rel="noopener">bases y condiciones</a>. Participación gratuita, sin obligación de compra.</span></label>
+      <label class="check"><input id="f-promos" type="checkbox" ${f.promos ? "checked" : ""}><span>Acepto recibir promociones y novedades de CULS por mail.</span></label>
       <div class="err" id="err" role="alert"></div>
       <button class="cta" type="submit" id="send">Enviar mi cartilla <span>→</span></button>
      </form>`;
@@ -154,7 +157,8 @@
     return `<div class="fin"><div class="hero" data-trama="0.4">${hero("fin")}${tags("FIN")}${boxes(["Ya estás", "jugando/"], "verde")}</div>
      <div class="pad">
       <div class="eyebrow">Cartilla enviada</div>
-      <div class="notice">Tu prode quedó guardado con el DNI ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea entre los mejores puntajes de la jornada, y los primeros de la tabla general compiten por un año de sponsoreo CULS.</div>
+      <div class="notice">Tu prode quedó guardado con el DNI ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea entre los mejores puntajes de la jornada a través de nuestras redes, y los primeros de la tabla general compiten por un año de sponsoreo CULS.</div>
+      <div class="notice stand"><b>Visitanos en el stand.</b><br>Estamos al lado de la cancha de hockey del Kempes.</div>
       <div class="btns">
        <a class="cta" href="#/tablas">Ver las tablas <span>→</span></a>
        <a class="cta dark" href="#/mi-cartilla">Ver mi cartilla <span>→</span></a>
@@ -278,6 +282,7 @@
     nb.hidden = s.id === "portada" || s.id === "final";
     nb.innerHTML = `<button id="prev" type="button" aria-label="Pantalla anterior">← Atrás</button>
       <div class="prog" aria-hidden="true">${S.slice(1, -1).map((x, i) => `<i class="${i + 1 <= st.i ? "on" : ""} ${x.k === "j" ? "j" : ""}"></i>`).join("")}</div>
+      ${s.id === "registro" || s.id === "reglas" ? "" : `<button class="skip" type="button" data-go="${idx(st.enviada ? "final" : "registro")}">Ir al final</button>`}
       ${s.id === "registro" ? "" : `<button id="next" class="next" type="button">Siguiente →</button>`}`;
     if (st.enviada && S[st.i + 1] && S[st.i + 1].id === "registro") { const n = $("#next"); if (n) n.textContent = "Listo →"; }
   }
@@ -312,9 +317,9 @@
     if (t.dataset.a) { const [id, k] = t.dataset.a.split("|"); const h = C.HISTORIAS.find(x => "h" + x.n === id); st.a[id] = h.opciones[+k]; render(true); return; }
   });
 
-  const MAP = { "f-nombre": "nombre", "f-apellido": "apellido", "f-dni": "dni", "f-mail": "mail", "f-ig": "ig" };
+  const MAP = { "f-nombre": "nombre", "f-apellido": "apellido", "f-dni": "dni", "f-mail": "mail", "f-ig": "ig", "f-club": "club" };
   document.addEventListener("input", e => { const k = MAP[e.target.id]; if (k) { st.f[k] = e.target.value; e.target.removeAttribute("aria-invalid"); save(); } });
-  document.addEventListener("change", e => { if (e.target.id === "f-sigo") st.f.sigo = e.target.checked; if (e.target.id === "f-acepto") st.f.acepto = e.target.checked; save(); });
+  document.addEventListener("change", e => { if (e.target.id === "f-sigo") st.f.sigo = e.target.checked; if (e.target.id === "f-acepto") st.f.acepto = e.target.checked; if (e.target.id === "f-promos") st.f.promos = e.target.checked; save(); });
 
   const limpiarDni = s => String(s || "").replace(/[.\s-]/g, "");
   const limpiarIg = s => String(s || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
@@ -332,7 +337,8 @@
     if (e.target.id !== "frm") return;
     const f = st.f, err = $("#err");
     const marcar = (id, msg) => { const el = $("#" + id); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } err.textContent = msg; };
-    if (faltantes().length) { err.textContent = "Completá todos los partidos de las jornadas abiertas antes de enviar."; return; }
+    if (faltantes().length) { err.textContent = "Completá todos los partidos abiertos antes de enviar."; return; }
+    if (sinResponder().length) { err.textContent = "Respondé todas las preguntas sobre CULS antes de enviar: son obligatorias."; return; }
     if (!f.nombre.trim()) return marcar("f-nombre", "Falta tu nombre.");
     if (!f.apellido.trim()) return marcar("f-apellido", "Falta tu apellido.");
     const dni = limpiarDni(f.dni); if (!/^\d{7,8}$/.test(dni)) return marcar("f-dni", "Revisá el DNI: son 7 u 8 números, sin puntos.");
@@ -343,7 +349,7 @@
 
     const pronos = {}; abiertos().forEach(m => { const p = st.p[m.id]; pronos[m.id] = { l: p.l, v: p.v, c: p.c }; });
     const btn = $("#send"); btn.disabled = true; btn.firstChild.textContent = "Enviando… ";
-    const r = await D.enviarCartilla({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), dni, mail: f.mail.trim().toLowerCase(), ig, sigo: f.sigo, acepto: f.acepto, origen: st.origen || "directo", pronos, resp: { ...st.a } });
+    const r = await D.enviarCartilla({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), dni, mail: f.mail.trim().toLowerCase(), ig, club: (f.club || "").trim().slice(0, 80), promos: !!f.promos, sigo: f.sigo, acepto: f.acepto, origen: st.origen || "directo", pronos, resp: { ...st.a } });
     if (!r.ok) {
       btn.disabled = false; btn.firstChild.textContent = "Enviar mi cartilla ";
       err.innerHTML = r.error === "dni" ? `Ya hay una cartilla enviada con ese DNI. Si es la tuya, consultala en <a href="#/mi-cartilla">Mi cartilla</a>.`

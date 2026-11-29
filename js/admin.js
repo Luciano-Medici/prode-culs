@@ -54,13 +54,12 @@
     const aviso = faltan.length ? `<div class="alert">El fixture de la web no coincide con el de la base (faltan: ${faltan.map(p => p.id).join(", ")}). Volvé a correr el archivo SQL actualizado.</div>` : "";
     return `${aviso}<p class="muted">Cargá el resultado de cada partido a los 60 minutos (sin shoot-out) y el cuarto del primer gol. Las tablas de una jornada se calculan cuando están cargados sus dos partidos.</p>` +
       C.JORNADAS.map(j => {
-        const cerr = Date.now() >= Date.parse(j.cierre);
-        return `<div class="card"><div class="jh"><b>Jornada ${j.n} <span class="muted">${j.fecha}</span></b><span class="st ${cerr ? "ok" : "pend"}">${cerr ? "Cerrada" : "Abierta, cierra " + fecha(j.cierre)}</span></div>` +
+        return `<div class="card"><div class="jh"><b>Jornada ${j.n} <span class="muted">${j.fecha}</span></b></div>` +
           j.partidos.map(m => {
             const p0 = byId[m.id] || {}; const has = p0.l != null; const ms = S.msg[m.id];
             const p = (ms && ms.e && S.draft[m.id]) || p0;
             return `<div class="pr" data-id="${m.id}">
-              <div class="eq">${m.cat} <small>${m.hora} h</small></div>
+              <div class="eq">${m.cat} <small>${m.hora} h, ${Date.now() >= Date.parse(m.inicio) ? "pronósticos cerrados" : "pronósticos abiertos"}</small></div>
               <div class="gl"><span>${m.local}</span><input type="number" min="0" max="30" inputmode="numeric" data-f="l" value="${p.l != null ? p.l : ""}" aria-label="Goles ${EQ[m.local]}"><span>–</span><input type="number" min="0" max="30" inputmode="numeric" data-f="v" value="${p.v != null ? p.v : ""}" aria-label="Goles ${EQ[m.visita]}"><span>${m.visita}</span></div>
               <select data-f="c" aria-label="Cuarto del primer gol"><option value="">Primer gol</option>${["1", "2", "3", "4", "0"].map(c => `<option value="${c}" ${p.c === c ? "selected" : ""}>${c === "0" ? "Sin gol" : c + "º cuarto"}</option>`).join("")}</select>
               <button class="btn v" type="button" data-guardar="${m.id}">Guardar</button>
@@ -82,8 +81,8 @@
     const TOP = S.modo === "dia" ? C.TOP_SORTEO_DIA : C.TOP_SPONSOREO;
     const rows = S.rows || [];
     const corte = rows.length >= TOP ? rows[TOP - 1].pts : null;
-    const tabla = rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nombre</th><th>DNI</th><th>Mail</th><th>Instagram</th><th>Pts</th><th>Desempate</th><th>Origen</th><th>Enviada</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr class="${i < TOP ? "tt" : ""} ${i === TOP - 1 ? "cut" : ""}"><td>${r.pos}</td><td>${esc(r.nombre)} ${esc(r.apellido)}</td><td>${esc(r.dni)}</td><td>${esc(r.mail)}</td><td>@${esc(r.ig)}</td><td class="n">${r.pts}</td><td>${r.aciertos}</td><td>${esc(r.origen || "")}</td><td>${fecha(r.creado_en)}</td></tr>`).join("")}
+    const tabla = rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nombre</th><th>DNI</th><th>Mail</th><th>Instagram</th><th>Club</th><th>Pts</th><th>Desempate</th><th>Origen</th><th>Enviada</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr class="${i < TOP ? "tt" : ""} ${i === TOP - 1 ? "cut" : ""}"><td>${r.pos}</td><td>${esc(r.nombre)} ${esc(r.apellido)}</td><td>${esc(r.dni)}</td><td>${esc(r.mail)}</td><td>@${esc(r.ig)}</td><td>${esc(r.club || "")}</td><td class="n">${r.pts}</td><td>${r.aciertos}</td><td>${esc(r.origen || "")}</td><td>${fecha(r.creado_en)}</td></tr>`).join("")}
       </tbody></table></div>` : `<p class="muted">Todavía no hay participantes en esta tabla.</p>`;
     const incompleta = S.modo === "dia" && !comp.includes(S.jornada);
     const w = S.sorteo;
@@ -92,6 +91,7 @@
         <button class="btn ${S.modo === "general" ? "" : "ghost"}" type="button" data-modo="general">General</button>
         ${S.modo === "dia" ? `<select id="selJ" aria-label="Jornada">${C.JORNADAS.map(j => `<option value="${j.n}" ${S.jornada === j.n ? "selected" : ""}>Jornada ${j.n} (${j.fecha})</option>`).join("")}</select>` : ""}
         <button class="btn ghost" type="button" data-csv-tabla>Descargar CSV</button>
+        <button class="btn ghost" type="button" data-img-tabla ${rows.length ? "" : "disabled"}>Descargar imagen (top 10)</button>
       </div>
       ${incompleta ? `<div class="alert">Esta jornada todavía no tiene cargados todos sus resultados: los puntos aparecen en 0.</div>` : ""}
       <p class="muted">${S.modo === "dia" ? `Los primeros ${TOP} entran al sorteo del premio del día. Si hay empate en el puesto ${TOP}, entran todos los empatados.` : `Los primeros ${TOP} compiten por el año de sponsoreo.`} Desempate: preguntas acertadas y después quién envió antes.</p>
@@ -118,6 +118,9 @@
       <h2 class="h">Exportar</h2>
       <p class="muted">Una fila por participante con sus datos, puntos, cada pronóstico y cada respuesta. Se abre en Excel o Google Sheets. Conviene bajarlo todas las noches como copia de seguridad.</p>
       <div class="bar"><button class="btn" type="button" data-exportar>Descargar todo (CSV)</button></div>
+      <h2 class="h">Email marketing</h2>
+      <p class="muted">Solo las personas que tildaron "Acepto recibir promociones". Columnas listas para importar en Mailchimp, Brevo o similar: Email, Nombre, Apellido, Instagram, Club, Origen y Fecha de alta. Quien no aceptó promociones no aparece en este archivo.</p>
+      <div class="bar"><button class="btn v" type="button" data-mailing>Descargar contactos para email marketing (CSV)</button><span class="msg" id="mMsg"></span></div>
       <h2 class="h">Borrar datos de prueba</h2>
       <p class="muted">Borra todas las cartillas y todos los resultados cargados. Usalo solo antes de lanzar, después de las pruebas. No se puede deshacer.</p>
       <div class="bar"><input class="inp" id="confBorrar" placeholder="Escribí BORRAR" autocomplete="off"><button class="btn r" type="button" data-borrartodo>Borrar todo</button><span class="msg" id="bMsg"></span></div>`;
@@ -138,13 +141,91 @@
   }
 
   /* ---------- CSV ---------- */
-  function csv(nombre, filas) {
+  // ";" abre bien en Excel en español; "," es el estándar que piden Mailchimp y Brevo
+  function csv(nombre, filas, sep) {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const txt = "﻿" + filas.map(f => f.map(q).join(";")).join("\r\n");
+    const txt = "﻿" + filas.map(f => f.map(q).join(sep || ";")).join("\r\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
     a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   }
   const hoy = () => new Date().toISOString().slice(0, 10);
+
+
+  /* ---------- tabla como imagen para historias (1080 x 1920) ---------- */
+  function cargarImg(src) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; }); }
+  function teñir(img, color, w) {
+    const h = Math.round(w * img.naturalHeight / img.naturalWidth);
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+    x.drawImage(img, 0, 0, w, h); x.globalCompositeOperation = "source-in"; x.fillStyle = color; x.fillRect(0, 0, w, h);
+    return c;
+  }
+  async function imagenTabla() {
+    const COL = { negro: "#2A2B28", blanco: "#DFE0DE", gris: "#899C99", naranja: "#BF4C36", verde: "#8CA14D" };
+    try { await Promise.all(["700 90px Archivo", "600 34px 'Hanken Grotesk'"].map(f => document.fonts.load(f))); } catch (e) {}
+    const W = 1080, H = 1920, M = 84;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+    x.fillStyle = COL.negro; x.fillRect(0, 0, W, H);
+    const dia = S.modo === "dia", j = C.JORNADAS.find(z => z.n === S.jornada);
+
+    // foto arriba, fundida con el fondo
+    try {
+      const foto = await cargarImg(`img/${dia ? j.img : "cover"}.jpg`);
+      const fh = 760, r = Math.max(W / foto.naturalWidth, fh / foto.naturalHeight);
+      x.drawImage(foto, (W - foto.naturalWidth * r) / 2, (fh - foto.naturalHeight * r) / 2, foto.naturalWidth * r, foto.naturalHeight * r);
+      const g = x.createLinearGradient(0, 260, 0, fh); g.addColorStop(0, "rgba(42,43,40,0)"); g.addColorStop(1, COL.negro);
+      x.fillStyle = g; x.fillRect(0, 0, W, fh);
+    } catch (e) {}
+
+    // logo
+    try { const logo = await cargarImg("img/logo.png"); x.drawImage(teñir(logo, COL.blanco, 250), M, 86); } catch (e) {}
+    x.font = "600 26px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco; x.textBaseline = "alphabetic";
+    if ("letterSpacing" in x) x.letterSpacing = "6px";
+    x.textAlign = "right"; x.fillText("PRODE", W - M, 128); x.textAlign = "left";
+    if ("letterSpacing" in x) x.letterSpacing = "0px";
+
+    // título en cajas al ras de las letras
+    const cajas = (lineas, y0, size, fondo, tinta, sangrias) => {
+      x.font = `700 ${size}px Archivo, 'Arial Narrow', Arial`; if ("letterSpacing" in x) x.letterSpacing = `${-size * 0.045}px`;
+      let y = y0;
+      lineas.forEach((l, i) => {
+        const w = x.measureText(l).width, px = M + (sangrias[i] || 0);
+        x.fillStyle = fondo; x.fillRect(px - size * 0.03, y - size * 0.80, w + size * 0.09, size * 0.98);
+        x.fillStyle = tinta; x.fillText(l, px, y);
+        y += size * 1.02;
+      });
+      if ("letterSpacing" in x) x.letterSpacing = "0px";
+      return y;
+    };
+    let y = cajas(dia ? ["Los mejores", "de la jornada"] : ["Tabla", "general"], 520, 112, COL.gris, COL.blanco, [0, 34]);
+    cajas([dia ? `${String(j.n).padStart(2, "0")}/` : "del prode/"], y + 4, 112, COL.naranja, COL.negro, [12]);
+
+    x.font = "600 26px 'Hanken Grotesk', Arial"; x.fillStyle = COL.gris; if ("letterSpacing" in x) x.letterSpacing = "4px";
+    x.fillText(((dia ? `${j.fecha}  ` : "") + `${C.EVENTO} ${C.SEDE}`).toUpperCase(), M, 850);
+    if ("letterSpacing" in x) x.letterSpacing = "0px";
+
+    // top 10
+    const top = (S.rows || []).slice(0, 10);
+    const pub = r => (r.nombre || "").trim().split(/\s+/)[0] + " " + (r.apellido || "").trim().charAt(0).toUpperCase() + ".";
+    let ry = 960;
+    top.forEach(r => {
+      x.font = "700 44px Archivo, Arial"; x.fillStyle = r.pos <= 3 ? COL.naranja : COL.gris; x.textAlign = "left";
+      x.fillText(String(r.pos).padStart(2, "0"), M, ry);
+      x.font = "600 46px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
+      x.fillText(pub(r), M + 110, ry);
+      x.font = "700 60px Archivo, Arial"; x.textAlign = "right"; x.fillStyle = COL.blanco;
+      x.fillText(String(r.pts), W - M, ry + 4); const wp = x.measureText(String(r.pts)).width;
+      x.font = "600 20px 'Hanken Grotesk', Arial"; x.fillStyle = COL.gris; x.fillText("PTS", W - M - wp - 14, ry);
+      x.textAlign = "left"; ry += 86;
+    });
+
+    // pie
+    x.font = "600 30px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
+    x.fillText(dia ? "El ganador del día se sortea entre estos puestos." : "Los primeros compiten por un año de sponsoreo.", M, 1800);
+    x.fillStyle = COL.verde; x.fillText("@" + C.INSTAGRAM, M, 1846);
+
+    const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
+    a.download = `prode-culs-${dia ? "jornada-" + j.n : "general"}-${hoy()}.png`; document.body.appendChild(a); a.click(); a.remove();
+  }
 
   /* ---------- eventos ---------- */
   document.addEventListener("submit", async e => {
@@ -200,8 +281,8 @@
       if (t.hasAttribute("data-csv-tabla")) {
         const rows = S.rows || [];
         csv(`prode-culs-${S.modo === "dia" ? "jornada-" + S.jornada : "general"}-${hoy()}.csv`,
-          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Sigue", "Origen", "Enviada"],
-          ...rows.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.sigo ? "sí" : "no", r.origen, fecha(r.creado_en)])]);
+          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada"],
+          ...rows.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en)])]);
         return;
       }
 
@@ -209,13 +290,25 @@
         t.disabled = true; const data = await rpc("admin_exportar"); t.disabled = false;
         const ps = C.JORNADAS.flatMap(j => j.partidos.map(m => ({ ...m, j: j.n })));
         csv(`prode-culs-participantes-${hoy()}.csv`,
-          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Sigue", "Origen", "Enviada",
+          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada",
             ...ps.map(m => `J${m.j} ${m.local}-${m.visita}`), ...C.HISTORIAS.map(h => "Pregunta " + h.n)],
-          ...data.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.sigo ? "sí" : "no", r.origen, fecha(r.creado_en),
+          ...data.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en),
             ...ps.map(m => { const p = r.pronos[m.id]; return p ? `${p.l}-${p.v} (${cuartoTxt(p.c)})` : ""; }),
             ...C.HISTORIAS.map(h => r.resp["h" + h.n] || "")])]);
         return;
       }
+
+      if (t.hasAttribute("data-mailing")) {
+        t.disabled = true; const data = await rpc("admin_exportar"); t.disabled = false;
+        const ok = data.filter(r => r.promos);
+        csv(`prode-culs-email-marketing-${hoy()}.csv`,
+          [["Email", "Nombre", "Apellido", "Instagram", "Club", "Origen", "Fecha de alta"],
+          ...ok.map(r => [r.mail, r.nombre, r.apellido, "@" + r.ig, r.club, r.origen, new Date(r.creado_en).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Cordoba" })])], ",");
+        $("#mMsg").textContent = `${ok.length} contactos de ${data.length} participantes.`;
+        return;
+      }
+
+      if (t.hasAttribute("data-img-tabla")) { await imagenTabla(); return; }
 
       if (t.hasAttribute("data-borrartodo")) {
         const v = $("#confBorrar").value.trim();
