@@ -18,11 +18,12 @@ window.CONFIG = {
   FECHAS: "08—13.12",
 
   // Exigir la casilla "Sigo a @culshockey" para poder enviar la cartilla
-  EXIGIR_SEGUIR: false,      // seguir es obligatorio para el sponsoreo, no para participar
+  EXIGIR_SEGUIR: true,       // seguir a @culshockey es requisito para participar (bases, punto 4)
 
-  // Cuántos puestos de cada tabla se marcan en la web
-  TOP_SORTEO_DIA: 10,        // entran al sorteo del premio del día
-  TOP_SPONSOREO: 10,         // compiten por el año de sponsoreo (a definir con CULS)
+  // Premios (bases, puntos 7 y 8)
+  SORTEO_MIN_PUNTOS: 5,      // entran al sorteo del día quienes hacen 5 puntos o más en la jornada
+                             // (si nadie llega, entran quienes hicieron el puntaje más alto)
+  TOP_SPONSOREO: 1,          // el primero de la tabla general gana el año de sponsoreo
 
   // Puntaje
   PUNTOS: { ganador: 1, exacto: 3, cuarto: 1, jornadaPerfecta: 2 },

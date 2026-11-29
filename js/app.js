@@ -76,12 +76,13 @@
      </div>
      <h3 class="sec">Premios</h3>
      <div class="prizes">
-      <div class="prize"><span class="n"></span><div><h4>Premio del día</h4><p>Se sortea entre los mejores puntajes de cada jornada a través de nuestras redes sociales.</p></div></div>
-      <div class="prize big"><span class="n"></span><div><h4>Un año de sponsoreo CULS</h4><p>Para los primeros puestos de la tabla general.</p></div></div>
+      <div class="prize"><span class="n"></span><div><h4>Premio del día</h4><p>Se sortea a través de nuestras redes sociales entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada.</p></div></div>
+      <div class="prize big"><span class="n"></span><div><h4>Un año de sponsoreo CULS</h4><p>Para quien termine primero en la tabla general.</p></div></div>
      </div>
      <p class="note-s">Cargás toda la cartilla de una vez y la enviás con tus datos. Una vez enviada no se puede cambiar.</p>
      <p class="note-s">Cada partido se cierra a la hora en que empieza. Si te sumás con el torneo empezado, los partidos que ya cerraron quedan bloqueados y suman 0.</p>
-     <p class="note-s">Las preguntas sobre CULS no suman puntos, pero son obligatorias. Si hay empate, desempatan.</p>
+     <p class="note-s">Las preguntas sobre CULS no suman puntos, pero son obligatorias para enviar la cartilla.</p>
+     <p class="note-s">Todo el detalle está en las <a href="bases.html" target="_blank" rel="noopener">bases y condiciones</a>.</p>
      </div></div>`;
   }
 
@@ -140,11 +141,11 @@
        <div class="field"><label for="f-nombre">Nombre</label><input id="f-nombre" autocomplete="given-name" value="${esc(f.nombre)}"></div>
        <div class="field"><label for="f-apellido">Apellido</label><input id="f-apellido" autocomplete="family-name" value="${esc(f.apellido)}"></div>
       </div>
-      <div class="field"><label for="f-dni">DNI</label><input id="f-dni" inputmode="numeric" autocomplete="off" value="${esc(f.dni)}" placeholder="Sin puntos"></div>
+      <div class="field"><label for="f-dni">DNI o pasaporte</label><input id="f-dni" autocomplete="off" autocapitalize="characters" value="${esc(f.dni)}" placeholder="DNI sin puntos o número de pasaporte"></div>
       <div class="field"><label for="f-mail">Mail</label><input id="f-mail" type="email" inputmode="email" autocomplete="email" value="${esc(f.mail)}" placeholder="Para avisarte si ganás"></div>
       <div class="field"><label for="f-club">Club en el que jugás</label><input id="f-club" autocomplete="off" value="${esc(f.club || "")}" placeholder="Si no jugás, dejalo vacío"></div>
       <div class="field"><label for="f-ig">Instagram</label><input id="f-ig" autocomplete="off" autocapitalize="off" value="${esc(f.ig)}" placeholder="@usuario"></div>
-      <label class="check"><input id="f-sigo" type="checkbox" ${f.sigo ? "checked" : ""}><span>Sigo a <a href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener"><b>@${C.INSTAGRAM}</b></a> en Instagram.<small class="sub-c">Seguir a CULS es obligatorio para participar del sponsoreo.</small></span></label>
+      <label class="check"><input id="f-sigo" type="checkbox" ${f.sigo ? "checked" : ""}><span>Sigo a <a href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener"><b>@${C.INSTAGRAM}</b></a> en Instagram.<small class="sub-c">Es obligatorio para participar.</small></span></label>
       <label class="check"><input id="f-acepto" type="checkbox" ${f.acepto ? "checked" : ""}><span>Acepto las <a href="bases.html" target="_blank" rel="noopener">bases y condiciones</a>. Participación gratuita, sin obligación de compra.</span></label>
       <label class="check"><input id="f-promos" type="checkbox" ${f.promos ? "checked" : ""}><span>Acepto recibir promociones y novedades de CULS por mail.</span></label>
       <div class="err" id="err" role="alert"></div>
@@ -157,7 +158,7 @@
     return `<div class="fin"><div class="hero" data-trama="0.4">${hero("fin")}${tags("FIN")}${boxes(["Ya estás", "jugando/"], "verde")}</div>
      <div class="pad">
       <div class="eyebrow">Cartilla enviada</div>
-      <div class="notice">Tu prode quedó guardado con el DNI ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea entre los mejores puntajes de la jornada a través de nuestras redes, y los primeros de la tabla general compiten por un año de sponsoreo CULS.</div>
+      <div class="notice">Tu prode quedó guardado con el documento ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea a través de nuestras redes entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada, y quien termine primero en la tabla general gana un año de sponsoreo CULS.</div>
       <div class="notice stand"><b>Visitanos en el stand.</b><br>Estamos al lado de la cancha de hockey del Kempes.</div>
       <div class="btns">
        <a class="cta" href="#/tablas">Ver las tablas <span>→</span></a>
@@ -175,19 +176,23 @@
     const jugadas = C.JORNADAS.filter(j => j.partidos.every(p => res[p.id])).map(j => j.n);
     if (T.jornada == null || !jugadas.includes(T.jornada)) T.jornada = jugadas[jugadas.length - 1] || null;
     const rk = T.tab === "general" ? await D.ranking(null) : (T.jornada ? await D.ranking(T.jornada) : []);
-    const TOP = T.tab === "general" ? C.TOP_SPONSOREO : C.TOP_SORTEO_DIA;
+    // quién queda marcado: en la general, el primero; en el día, quienes entran al sorteo
+    const maxDia = rk.length ? rk[0].pts : 0;
+    const umbral = maxDia >= C.SORTEO_MIN_PUNTOS ? C.SORTEO_MIN_PUNTOS : maxDia;
+    const marcado = r => T.tab === "general" ? r.pos <= C.TOP_SPONSOREO : (r.pts > 0 && r.pts >= umbral);
+    const TOP = rk.filter(marcado).length;
     rk.forEach(r => { r.propia = !!(st.miId && r.id === st.miId); });
     const visibles = rk.slice(0, 30); const yo = rk.find(r => r.propia);
-    const fila = r => `<div class="r ${r.pos <= TOP ? "top" : ""} ${r.propia ? "me" : ""}"><span class="pos">${r.pos}</span><span class="nm">${esc(r.nombre)}${r.propia ? " (vos)" : ""}</span><span class="pt">${r.pts}</span></div>`;
+    const fila = r => `<div class="r ${marcado(r) ? "top" : ""} ${r.propia ? "me" : ""}"><span class="pos">${r.pos}</span><span class="nm">${esc(r.nombre)}${r.propia ? " (vos)" : ""}</span><span class="pt">${r.pts}</span></div>`;
     let body;
     if (!jugadas.length) body = `<div class="empty-s">Todavía no se jugó ninguna jornada.<br>La tabla se actualiza después de cada partido.</div>`;
     else {
-      body = `<div class="rank">${visibles.map((r, i) => (i === TOP ? `<div class="cut">Hasta acá: ${T.tab === "general" ? "compiten por el sponsoreo" : "entran al sorteo del día"}</div>` : "") + fila(r)).join("")}
+      body = `<div class="rank">${visibles.map((r, i) => (i === TOP && TOP > 0 ? `<div class="cut">${T.tab === "general" ? "Arriba: gana el año de sponsoreo" : "Hasta acá: entran al sorteo del día"}</div>` : "") + fila(r)).join("")}
         ${yo && yo.pos > 30 ? `<div class="cut">Tu puesto</div>${fila(yo)}` : ""}</div>`;
     }
     const info = T.tab === "general"
-      ? `Suma de todas las jornadas jugadas. Los primeros ${C.TOP_SPONSOREO} compiten por un año de sponsoreo CULS. Desempatan las preguntas sobre CULS y, después, quién envió la cartilla antes.`
-      : `Puntos de la jornada ${T.jornada || ""}. Los primeros ${C.TOP_SORTEO_DIA} entran al sorteo del premio del día.`;
+      ? `Suma de todas las jornadas jugadas. Quien termine primero gana un año de sponsoreo CULS. Si hay empate, gana quien tenga más resultados exactos, después la menor diferencia de goles y, por último, quien envió la cartilla antes.`
+      : `Puntos de la jornada ${T.jornada || ""}. ${maxDia >= C.SORTEO_MIN_PUNTOS ? `Entran al sorteo del día quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más.` : "Nadie llegó a " + C.SORTEO_MIN_PUNTOS + " puntos: entran al sorteo quienes hicieron el puntaje más alto."}`;
     return `<div class="thead">${boxes(["Las", "tablas/"], "inv")}
       <div class="tabs" role="group" aria-label="Tabla"><button type="button" data-tab="dia" aria-pressed="${T.tab === "dia"}">Del día</button><button type="button" data-tab="general" aria-pressed="${T.tab === "general"}">General</button></div></div>
       ${T.tab === "dia" ? `<div class="days" role="group" aria-label="Jornada">${C.JORNADAS.map(j => `<button type="button" data-day="${j.n}" ${jugadas.includes(j.n) ? "" : "disabled"} aria-pressed="${T.jornada === j.n}">J${j.n} ${j.fecha.split(" ")[1]}</button>`).join("")}</div>` : ""}
@@ -217,11 +222,11 @@
     return `<div class="thead">${boxes(["Mi", "cartilla/"], "inv")}</div>
      <div class="pad">
       <form class="form" id="frmMi" novalidate style="padding:0">
-       <div class="field"><label for="m-dni">DNI</label><input id="m-dni" inputmode="numeric" value="${esc(M.dni || st.dniEnviado)}" placeholder="Sin puntos"></div>
+       <div class="field"><label for="m-dni">DNI o pasaporte</label><input id="m-dni" autocapitalize="characters" value="${esc(M.dni || st.dniEnviado)}" placeholder="El mismo que cargaste en la cartilla"></div>
        <div class="field"><label for="m-mail">Mail con el que te anotaste</label><input id="m-mail" type="email" inputmode="email" value="${esc(M.mail || (st.enviada ? st.f.mail : ""))}"></div>
        <div class="err" role="alert">${esc(M.err)}</div>
        <button class="cta dark" type="submit">Consultar <span>→</span></button>
-       ${D.modo === "demo" ? `<p class="note-s">Versión de muestra: probá con el DNI 30000000 para ver una cartilla de ejemplo.</p>` : ""}
+       ${D.modo === "demo" ? `<p class="note-s">Versión de muestra: probá con el documento 30000000 para ver una cartilla de ejemplo.</p>` : ""}
       </form>
       ${res}
      </div>`;
@@ -321,16 +326,17 @@
   document.addEventListener("input", e => { const k = MAP[e.target.id]; if (k) { st.f[k] = e.target.value; e.target.removeAttribute("aria-invalid"); save(); } });
   document.addEventListener("change", e => { if (e.target.id === "f-sigo") st.f.sigo = e.target.checked; if (e.target.id === "f-acepto") st.f.acepto = e.target.checked; if (e.target.id === "f-promos") st.f.promos = e.target.checked; save(); });
 
-  const limpiarDni = s => String(s || "").replace(/[.\s-]/g, "");
+  const limpiarDni = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const docOk = d => /^[A-Z0-9]{6,15}$/.test(d);
   const limpiarIg = s => String(s || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
 
   document.addEventListener("submit", async e => {
     e.preventDefault();
     if (e.target.id === "frmMi") {
       M.dni = limpiarDni($("#m-dni").value); M.mail = $("#m-mail").value.trim(); M.err = ""; M.out = null;
-      if (!/^\d{7,8}$/.test(M.dni)) { M.err = "Revisá el DNI: son 7 u 8 números, sin puntos."; render(true); return; }
+      if (!docOk(M.dni)) { M.err = "Revisá el documento: DNI sin puntos o número de pasaporte."; render(true); return; }
       const r = await D.buscar(M.dni, M.mail);
-      if (!r.ok) M.err = r.error === "red" ? "No pudimos conectarnos. Revisá tu conexión y probá de nuevo." : "No encontramos una cartilla con ese DNI y ese mail.";
+      if (!r.ok) M.err = r.error === "red" ? "No pudimos conectarnos. Revisá tu conexión y probá de nuevo." : "No encontramos una cartilla con ese documento y ese mail.";
       else M.out = { ...r, res: await D.resultados() };
       render(true); return;
     }
@@ -341,10 +347,10 @@
     if (sinResponder().length) { err.textContent = "Respondé todas las preguntas sobre CULS antes de enviar: son obligatorias."; return; }
     if (!f.nombre.trim()) return marcar("f-nombre", "Falta tu nombre.");
     if (!f.apellido.trim()) return marcar("f-apellido", "Falta tu apellido.");
-    const dni = limpiarDni(f.dni); if (!/^\d{7,8}$/.test(dni)) return marcar("f-dni", "Revisá el DNI: son 7 u 8 números, sin puntos.");
+    const dni = limpiarDni(f.dni); if (!docOk(dni)) return marcar("f-dni", "Revisá el documento: DNI sin puntos o número de pasaporte.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.mail.trim())) return marcar("f-mail", "Revisá el mail: tiene que tener formato nombre@dominio.com.");
     const ig = limpiarIg(f.ig); if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return marcar("f-ig", "Revisá tu usuario de Instagram.");
-    if (C.EXIGIR_SEGUIR && !f.sigo) { err.textContent = `Para participar tenés que seguir a @${C.INSTAGRAM}.`; return; }
+    if (C.EXIGIR_SEGUIR && !f.sigo) { err.textContent = `Para participar tenés que seguir a @${C.INSTAGRAM} y tildar la casilla.`; return; }
     if (!f.acepto) { err.textContent = "Para participar tenés que aceptar las bases y condiciones."; return; }
 
     const pronos = {}; abiertos().forEach(m => { const p = st.p[m.id]; pronos[m.id] = { l: p.l, v: p.v, c: p.c }; });
@@ -352,7 +358,7 @@
     const r = await D.enviarCartilla({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), dni, mail: f.mail.trim().toLowerCase(), ig, club: (f.club || "").trim().slice(0, 80), promos: !!f.promos, sigo: f.sigo, acepto: f.acepto, origen: st.origen || "directo", pronos, resp: { ...st.a } });
     if (!r.ok) {
       btn.disabled = false; btn.firstChild.textContent = "Enviar mi cartilla ";
-      err.innerHTML = r.error === "dni" ? `Ya hay una cartilla enviada con ese DNI. Si es la tuya, consultala en <a href="#/mi-cartilla">Mi cartilla</a>.`
+      err.innerHTML = r.error === "dni" ? `Ya hay una cartilla enviada con ese documento. Si es la tuya, consultala en <a href="#/mi-cartilla">Mi cartilla</a>.`
         : r.error === "datos" ? "Revisá tus datos: alguno no tiene el formato correcto." : "No se pudo enviar. Revisá tu conexión y probá de nuevo.";
       return;
     }

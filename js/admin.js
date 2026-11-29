@@ -75,33 +75,69 @@
     return C.JORNADAS.filter(j => j.partidos.every(m => byId[m.id] && byId[m.id].l != null)).map(j => j.n);
   }
 
+  // Bases, punto 8: entran al sorteo quienes hicieron SORTEO_MIN_PUNTOS o más en la jornada;
+  // si nadie llega, quienes hicieron el puntaje más alto. Numerados por orden de envío.
+  function candidatosDia() {
+    const rows = S.rows || []; if (!rows.length) return { lista: [], minimo: true, max: 0 };
+    const max = Math.max(...rows.map(r => r.pts));
+    const minimo = max >= C.SORTEO_MIN_PUNTOS;
+    const lista = rows.filter(r => minimo ? r.pts >= C.SORTEO_MIN_PUNTOS : r.pts === max)
+      .slice().sort((a, b) => Date.parse(a.creado_en) - Date.parse(b.creado_en))
+      .map((r, i) => ({ ...r, num: i + 1 }));
+    return { lista, minimo, max };
+  }
+  const RECORDATORIO = `Antes de anunciarlo, confirmá que juega al hockey, que tiene 12 años o más y, si es menor de 18, pedile la autorización firmada del Anexo de las bases. Tiene 72 horas para responder.`;
+
   function vTablas() {
     const comp = jornadasCompletas();
     if (S.jornada == null) S.jornada = comp[comp.length - 1] || 1;
-    const TOP = S.modo === "dia" ? C.TOP_SORTEO_DIA : C.TOP_SPONSOREO;
+    const dia = S.modo === "dia";
     const rows = S.rows || [];
-    const corte = rows.length >= TOP ? rows[TOP - 1].pts : null;
-    const tabla = rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nombre</th><th>DNI</th><th>Mail</th><th>Instagram</th><th>Club</th><th>Pts</th><th>Desempate</th><th>Origen</th><th>Enviada</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr class="${i < TOP ? "tt" : ""} ${i === TOP - 1 ? "cut" : ""}"><td>${r.pos}</td><td>${esc(r.nombre)} ${esc(r.apellido)}</td><td>${esc(r.dni)}</td><td>${esc(r.mail)}</td><td>@${esc(r.ig)}</td><td>${esc(r.club || "")}</td><td class="n">${r.pts}</td><td>${r.aciertos}</td><td>${esc(r.origen || "")}</td><td>${fecha(r.creado_en)}</td></tr>`).join("")}
+    const incompleta = dia && !comp.includes(S.jornada);
+    const cd = dia ? candidatosDia() : null;
+    const enSorteo = new Set(cd ? cd.lista.map(r => r.dni) : []);
+    const marcado = r => dia ? enSorteo.has(r.dni) : r.pos <= C.TOP_SPONSOREO;
+    const tabla = rows.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Nombre</th><th>Documento</th><th>Mail</th><th>Instagram</th><th>Club</th><th>Pts</th><th>Exactos</th><th>Dif. goles</th><th>Origen</th><th>Enviada</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${marcado(r) ? "tt" : ""}"><td>${r.pos}</td><td>${esc(r.nombre)} ${esc(r.apellido)}</td><td>${esc(r.dni)}</td><td>${esc(r.mail)}</td><td>@${esc(r.ig)}</td><td>${esc(r.club || "")}</td><td class="n">${r.pts}</td><td>${r.exactos}</td><td>${r.dif}</td><td>${esc(r.origen || "")}</td><td>${fecha(r.creado_en)}</td></tr>`).join("")}
       </tbody></table></div>` : `<p class="muted">Todavía no hay participantes en esta tabla.</p>`;
-    const incompleta = S.modo === "dia" && !comp.includes(S.jornada);
-    const w = S.sorteo;
+
+    let premio = "";
+    if (dia && rows.length && !incompleta) {
+      const L = cd.lista, w = S.sorteo && S.sorteo.jornada === S.jornada ? S.sorteo : null;
+      const excl = (w && w.excluidos) || [];
+      premio = `<div class="card"><div class="jh"><b>Sorteo del día, jornada ${S.jornada}</b><span class="st ok">${L.length} ${L.length === 1 ? "participante" : "participantes"}</span></div>
+        <p class="muted">${cd.minimo ? `Entran quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada.` : `Nadie llegó a ${C.SORTEO_MIN_PUNTOS} puntos: entran quienes hicieron el puntaje más alto (${cd.max}).`} Están numerados por orden de envío del formulario. Publicá la lista en @${C.INSTAGRAM} antes de sortear y grabá o transmití el sorteo.</p>
+        <div class="bar">
+          <button class="btn ghost" type="button" data-img-lista>Descargar lista para historia</button>
+          <button class="btn ghost" type="button" data-csv-lista>Descargar lista (CSV)</button>
+          ${L.length === 1 ? "" : `<button class="btn v" type="button" data-sortear>${w ? "Volver a sortear sin el ganador anterior" : "Sortear número ganador"}</button>`}
+        </div>
+        ${L.length === 1 ? `<div class="winner"><span class="st">Una sola persona en condiciones: gana directamente</span><b>${esc(L[0].nombre)} ${esc(L[0].apellido)}</b>@${esc(L[0].ig)}, documento ${esc(L[0].dni)}, ${esc(L[0].mail)}<br><span style="font-size:13px">${RECORDATORIO}</span></div>` : ""}
+        ${w ? `<div class="winner"><span class="st">Número sorteado: ${w.r.num} de ${L.length}${excl.length ? ` (sin los números ${excl.join(", ")})` : ""}</span><b>${esc(w.r.nombre)} ${esc(w.r.apellido)}</b>@${esc(w.r.ig)}, documento ${esc(w.r.dni)}, ${esc(w.r.mail)}<br><span style="font-size:13px">Sorteado el ${fecha(w.t)}. ${RECORDATORIO} Si no cumple o no responde, tocá "Volver a sortear".</span></div>` : ""}
+        <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Instagram</th><th>Nombre</th><th>Pts</th></tr></thead><tbody>
+        ${L.map(r => `<tr class="${w && w.r.num === r.num ? "tt" : ""}" style="${excl.includes(r.num) ? "opacity:.4;text-decoration:line-through" : ""}"><td>${r.num}</td><td>@${esc(r.ig)}</td><td>${esc(r.nombre)} ${esc(r.apellido)}</td><td class="n">${r.pts}</td></tr>`).join("")}
+        </tbody></table></div></div>`;
+    }
+    if (!dia && rows.length) {
+      const g = rows[0];
+      premio = `<div class="winner"><span class="st">Primero de la tabla general: gana el año de sponsoreo</span><b>${esc(g.nombre)} ${esc(g.apellido)}</b>@${esc(g.ig)}, documento ${esc(g.dni)}, ${esc(g.mail)}, ${g.pts} puntos<br><span style="font-size:13px">${RECORDATORIO} Si no cumple, el premio pasa a quien sigue en la tabla.</span></div>`;
+    }
     return `<div class="bar">
-        <button class="btn ${S.modo === "dia" ? "" : "ghost"}" type="button" data-modo="dia">Del día</button>
-        <button class="btn ${S.modo === "general" ? "" : "ghost"}" type="button" data-modo="general">General</button>
-        ${S.modo === "dia" ? `<select id="selJ" aria-label="Jornada">${C.JORNADAS.map(j => `<option value="${j.n}" ${S.jornada === j.n ? "selected" : ""}>Jornada ${j.n} (${j.fecha})</option>`).join("")}</select>` : ""}
-        <button class="btn ghost" type="button" data-csv-tabla>Descargar CSV</button>
+        <button class="btn ${dia ? "" : "ghost"}" type="button" data-modo="dia">Del día</button>
+        <button class="btn ${dia ? "ghost" : ""}" type="button" data-modo="general">General</button>
+        ${dia ? `<select id="selJ" aria-label="Jornada">${C.JORNADAS.map(j => `<option value="${j.n}" ${S.jornada === j.n ? "selected" : ""}>Jornada ${j.n} (${j.fecha})</option>`).join("")}</select>` : ""}
+        <button class="btn ghost" type="button" data-csv-tabla>Descargar tabla (CSV)</button>
         <button class="btn ghost" type="button" data-img-tabla ${rows.length ? "" : "disabled"}>Descargar imagen (top 10)</button>
       </div>
       ${incompleta ? `<div class="alert">Esta jornada todavía no tiene cargados todos sus resultados: los puntos aparecen en 0.</div>` : ""}
-      <p class="muted">${S.modo === "dia" ? `Los primeros ${TOP} entran al sorteo del premio del día. Si hay empate en el puesto ${TOP}, entran todos los empatados.` : `Los primeros ${TOP} compiten por el año de sponsoreo.`} Desempate: preguntas acertadas y después quién envió antes.</p>
-      ${S.modo === "dia" && rows.length && !incompleta ? `<div class="bar"><button class="btn v" type="button" data-sortear>Sortear premio de la jornada ${S.jornada}</button>${corte != null ? `<span class="muted">Participan quienes tienen ${corte} puntos o más.</span>` : ""}</div>` : ""}
-      ${w ? `<div class="winner"><span class="st">Ganador del sorteo, jornada ${w.jornada}</span><b>${esc(w.r.nombre)} ${esc(w.r.apellido)}</b>DNI ${esc(w.r.dni)}, ${esc(w.r.mail)}, @${esc(w.r.ig)}<br><span class="muted" style="color:var(--negro)">Sorteado entre ${w.n} participantes el ${fecha(w.t)}. Sacale captura a esta pantalla como registro.</span></div>` : ""}
+      <p class="muted">Desempate: más resultados exactos, menor diferencia de goles y, por último, quien envió antes. Las preguntas no desempatan.</p>
+      ${premio}
+      <h2 class="h">${dia ? "Tabla de la jornada" : "Tabla general"}</h2>
       ${tabla}`;
   }
 
   function vPreguntas() {
-    return `<p class="muted">La respuesta correcta de cada pregunta define el desempate. Si la cambiás, las tablas se recalculan solas.</p>` +
+    return `<p class="muted">Las preguntas no suman puntos ni desempatan. Cargar la respuesta correcta es opcional y solo sirve como registro.</p>` +
       C.HISTORIAS.map(h => {
         const cur = S.res.preguntas[h.n]; const ms = S.msg["q" + h.n];
         return `<div class="card"><div class="jh"><b>${esc(h.pregunta)}</b><span class="st ${cur ? "ok" : "pend"}">${cur ? "Definida" : "Sin definir"}</span></div>
@@ -220,11 +256,56 @@
 
     // pie
     x.font = "600 30px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
-    x.fillText(dia ? "El ganador del día se sortea entre estos puestos." : "Los primeros compiten por un año de sponsoreo.", M, 1800);
+    x.fillText(dia ? `Entran al sorteo del día quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más.` : "El primero gana un año de sponsoreo CULS.", M, 1800);
     x.fillStyle = COL.verde; x.fillText("@" + C.INSTAGRAM, M, 1846);
 
     const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
     a.download = `prode-culs-${dia ? "jornada-" + j.n : "general"}-${hoy()}.png`; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+
+  /* ---------- lista numerada del sorteo como historia (1080 x 1920) ---------- */
+  async function imagenLista() {
+    const COL = { negro: "#2A2B28", blanco: "#DFE0DE", gris: "#899C99", naranja: "#BF4C36", verde: "#8CA14D" };
+    try { await Promise.all(["700 90px Archivo", "600 34px 'Hanken Grotesk'"].map(f => document.fonts.load(f))); } catch (e) {}
+    const L = candidatosDia().lista, j = C.JORNADAS.find(z => z.n === S.jornada);
+    const W = 1080, H = 1920, M = 84;
+    let logo = null; try { logo = teñir(await cargarImg("img/logo.png"), COL.blanco, 220); } catch (e) {}
+    // hasta 13 por imagen en una columna, 30 en dos, 60 en tres; si son más, salen varias imágenes
+    const n = L.length, cols = n <= 13 ? 1 : n <= 30 ? 2 : 3, porCol = cols === 1 ? 13 : cols === 2 ? 15 : 20;
+    const fs = cols === 1 ? 44 : cols === 2 ? 34 : 26, porImg = cols * porCol, partes = Math.max(1, Math.ceil(n / porImg));
+    for (let k = 0; k < partes; k++) {
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+      x.fillStyle = COL.negro; x.fillRect(0, 0, W, H);
+      if (logo) x.drawImage(logo, M, 90);
+      x.font = "600 26px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco; x.textAlign = "right";
+      if ("letterSpacing" in x) x.letterSpacing = "6px"; x.fillText(partes > 1 ? `PARTE ${k + 1} DE ${partes}` : "PRODE", W - M, 128); if ("letterSpacing" in x) x.letterSpacing = "0px"; x.textAlign = "left";
+      const caja = (txt, y, size, fondo, tinta, sx) => {
+        x.font = `700 ${size}px Archivo, 'Arial Narrow', Arial`; if ("letterSpacing" in x) x.letterSpacing = `${-size * 0.045}px`;
+        const w = x.measureText(txt).width; x.fillStyle = fondo; x.fillRect(M + sx - size * 0.03, y - size * 0.80, w + size * 0.09, size * 0.98);
+        x.fillStyle = tinta; x.fillText(txt, M + sx, y); if ("letterSpacing" in x) x.letterSpacing = "0px";
+      };
+      caja("Entran al", 330, 104, COL.gris, COL.blanco, 0);
+      caja("sorteo del día", 436, 104, COL.gris, COL.blanco, 30);
+      caja(`jornada ${String(j.n).padStart(2, "0")}/`, 542, 104, COL.naranja, COL.negro, 10);
+      x.font = "600 26px 'Hanken Grotesk', Arial"; x.fillStyle = COL.gris; if ("letterSpacing" in x) x.letterSpacing = "4px";
+      x.fillText(`${j.fecha} ${C.EVENTO} ${C.SEDE}`.toUpperCase(), M, 650); if ("letterSpacing" in x) x.letterSpacing = "0px";
+      const parte = L.slice(k * porImg, (k + 1) * porImg), filas = Math.ceil(parte.length / cols) || 1;
+      const top = 760, paso = Math.min(fs * 1.9, (1740 - top) / porCol), ancho = (W - 2 * M) / cols;
+      parte.forEach((r, i) => {
+        const c = Math.floor(i / filas), f = i % filas, px = M + c * ancho, py = top + f * paso;
+        x.font = `700 ${fs}px Archivo, Arial`; x.fillStyle = COL.naranja; x.fillText(String(r.num).padStart(2, "0"), px, py);
+        x.font = `600 ${fs}px 'Hanken Grotesk', Arial`; x.fillStyle = COL.blanco;
+        let u = "@" + r.ig; while (x.measureText(u).width > ancho - fs * 2.4 && u.length > 4) u = u.slice(0, -2) + "…";
+        x.fillText(u, px + fs * 1.9, py);
+      });
+      x.font = "600 30px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
+      x.fillText(`${n} ${n === 1 ? "participante" : "participantes"}, numerados por orden de envío de la cartilla.`, M, 1800);
+      x.fillStyle = COL.verde; x.fillText("@" + C.INSTAGRAM, M, 1846);
+      const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
+      a.download = `prode-culs-sorteo-jornada-${j.n}${partes > 1 ? "-parte-" + (k + 1) : ""}-${hoy()}.png`; document.body.appendChild(a); a.click(); a.remove();
+      await new Promise(r => setTimeout(r, 400));
+    }
   }
 
   /* ---------- eventos ---------- */
@@ -268,21 +349,31 @@
       }
 
       if (t.hasAttribute("data-sortear")) {
-        const TOP = C.TOP_SORTEO_DIA; const rows = S.rows || [];
-        const corte = rows.length >= TOP ? rows[TOP - 1].pts : 0;
-        const cand = rows.filter(r => r.pts > 0 && r.pts >= corte);
-        if (!cand.length) { alert("No hay participantes con puntos en esta jornada."); return; }
-        if (S.sorteo && !confirm("Ya hiciste un sorteo para esta tabla. ¿Sortear de nuevo?")) return;
+        const L = candidatosDia().lista;
+        const prev = S.sorteo && S.sorteo.jornada === S.jornada ? S.sorteo : null;
+        const excl = prev ? [...(prev.excluidos || []), prev.r.num] : [];
+        if (prev && !confirm(`¿Volver a sortear sin el número ${prev.r.num}? Usalo solo si el ganador no cumple las bases o no respondió.`)) return;
+        const pool = L.filter(r => !excl.includes(r.num));
+        if (!pool.length) { alert("No quedan participantes en la lista para volver a sortear."); return; }
         const rnd = new Uint32Array(1); crypto.getRandomValues(rnd);
-        S.sorteo = { jornada: S.jornada, r: cand[rnd[0] % cand.length], n: cand.length, t: new Date().toISOString() };
+        S.sorteo = { jornada: S.jornada, r: pool[rnd[0] % pool.length], excluidos: excl, t: new Date().toISOString() };
         await render(); return;
       }
+
+      if (t.hasAttribute("data-csv-lista")) {
+        const L = candidatosDia().lista;
+        csv(`prode-culs-sorteo-jornada-${S.jornada}-${hoy()}.csv`, [["Número", "Instagram", "Nombre", "Apellido", "Documento", "Mail", "Puntos", "Enviada"],
+          ...L.map(r => [r.num, "@" + r.ig, r.nombre, r.apellido, r.dni, r.mail, r.pts, fecha(r.creado_en)])]);
+        return;
+      }
+
+      if (t.hasAttribute("data-img-lista")) { await imagenLista(); return; }
 
       if (t.hasAttribute("data-csv-tabla")) {
         const rows = S.rows || [];
         csv(`prode-culs-${S.modo === "dia" ? "jornada-" + S.jornada : "general"}-${hoy()}.csv`,
-          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada"],
-          ...rows.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en)])]);
+          [["Puesto", "Puntos", "Exactos", "Dif. goles", "Nombre", "Apellido", "Documento", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada"],
+          ...rows.map(r => [r.pos, r.pts, r.exactos, r.dif, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en)])]);
         return;
       }
 
@@ -290,9 +381,9 @@
         t.disabled = true; const data = await rpc("admin_exportar"); t.disabled = false;
         const ps = C.JORNADAS.flatMap(j => j.partidos.map(m => ({ ...m, j: j.n })));
         csv(`prode-culs-participantes-${hoy()}.csv`,
-          [["Puesto", "Puntos", "Desempate", "Nombre", "Apellido", "DNI", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada",
+          [["Puesto", "Puntos", "Exactos", "Dif. goles", "Nombre", "Apellido", "Documento", "Mail", "Instagram", "Club", "Sigue", "Acepta promociones", "Origen", "Enviada",
             ...ps.map(m => `J${m.j} ${m.local}-${m.visita}`), ...C.HISTORIAS.map(h => "Pregunta " + h.n)],
-          ...data.map(r => [r.pos, r.pts, r.aciertos, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en),
+          ...data.map(r => [r.pos, r.pts, r.exactos, r.dif, r.nombre, r.apellido, r.dni, r.mail, "@" + r.ig, r.club, r.sigo ? "sí" : "no", r.promos ? "sí" : "no", r.origen, fecha(r.creado_en),
             ...ps.map(m => { const p = r.pronos[m.id]; return p ? `${p.l}-${p.v} (${cuartoTxt(p.c)})` : ""; }),
             ...C.HISTORIAS.map(h => r.resp["h" + h.n] || "")])]);
         return;

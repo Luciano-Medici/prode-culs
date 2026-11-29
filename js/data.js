@@ -28,9 +28,6 @@
     if (exactos === j.partidos.length) total += C.PUNTOS.jornadaPerfecta;
     return total;
   }
-  function aciertosPreguntas(resp) {
-    return C.HISTORIAS.filter(h => h.correcta && resp && resp["h" + h.n] === h.correcta).length;
-  }
   function nombrePublico(nombre, apellido) {
     const a = (apellido || "").trim();
     return (nombre || "").trim().split(/\s+/)[0] + (a ? " " + a[0].toUpperCase() + "." : "");
@@ -71,10 +68,16 @@
       let pts = 0, jugadas = 0;
       const jornadas = jornada ? [jornada] : C.JORNADAS.map(j => j.n);
       jornadas.forEach(n => { const p = puntosJornada(c.pronos, resultados, n); if (p != null) { pts += p; jugadas++; } });
-      return { id: c.ejemplo ? null : "demo-" + c.dni, nombre: nombrePublico(c.nombre, c.apellido), dni: c.dni, pts, jugadas, aciertos: aciertosPreguntas(c.resp), enviada: c.enviada, propia: !c.ejemplo };
+      // desempate de las bases: resultados exactos y diferencia de goles en jornadas jugadas
+      let exactos = 0, dif = 0;
+      C.JORNADAS.filter(j => (!jornada || j.n === jornada) && j.partidos.every(p => resultados[p.id])).forEach(j => j.partidos.forEach(m => {
+        const r = resultados[m.id], pr = c.pronos[m.id];
+        if (pr) { dif += Math.abs(pr.l - r.l) + Math.abs(pr.v - r.v); if (pr.l === r.l && pr.v === r.v) exactos++; } else dif += r.l + r.v;
+      }));
+      return { id: c.ejemplo ? null : "demo-" + c.dni, nombre: nombrePublico(c.nombre, c.apellido), dni: c.dni, pts, jugadas, exactos, dif, enviada: c.enviada, propia: !c.ejemplo };
     });
-    // desempate: más puntos, más aciertos en preguntas, cartilla enviada antes
-    filas.sort((a, b) => b.pts - a.pts || b.aciertos - a.aciertos || a.enviada - b.enviada);
+    // desempate: más puntos, más exactos, menor diferencia de goles, cartilla enviada antes
+    filas.sort((a, b) => b.pts - a.pts || b.exactos - a.exactos || a.dif - b.dif || a.enviada - b.enviada);
     filas.forEach((f, i) => { f.pos = i + 1; });
     return filas;
   }
