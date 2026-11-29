@@ -179,6 +179,9 @@ h3.sec:first-child{margin-top:4px}
 .saved{font-size:12px;margin-top:9px;color:var(--tinta-suave);min-height:16px}
 
 /* ---------- registro ---------- */
+.hero.reg{height:220px}
+.hero.reg .boxes{position:absolute;left:14px;bottom:14px;z-index:3}
+.hero.reg .boxes span{font-size:36px}
 .form{padding:18px;display:grid;gap:12px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field{display:grid;gap:4px;min-width:0}
@@ -286,7 +289,6 @@ h3.sec:first-child{margin-top:4px}
   .story .txt,.mats,.models{padding-inline:0}
   .story .feat,.quiz{padding:18px}
   .form{padding:48px 0 32px}
-  .view>.hero[style]{background:var(--gris)!important}
 
   /* tablas y mi cartilla: el encabezado oscuro pasa a la izquierda */
   .view>.thead{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:48px clamp(24px,4vw,72px)}

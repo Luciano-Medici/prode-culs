@@ -133,7 +133,7 @@
     const f = st.f, ab = abiertos(), cargados = ab.filter(completo).length, pq = C.HISTORIAS.filter(h => st.a["h" + h.n]).length;
     const falt = faltantes(); const sinResp = sinResponder();
     const miss = (falt.length || sinResp.length) ? `<div class="missing"><b>Te falta completar algunas pantallas.</b> Tocá cada una para terminarla:<ul>${falt.map(j => `<li><button type="button" data-go="${idx("j" + j.n)}">Jornada ${j.n}</button></li>`).join("")}${sinResp.map(h => `<li><button type="button" data-go="${idx("h" + h.n)}">Pregunta ${h.n}</button></li>`).join("")}</ul></div>` : "";
-    return `<div class="hero" style="height:150px;background:var(--gris)">${tags("✓")}<div class="boxes claro" style="position:absolute;left:14px;bottom:14px;z-index:3"><span style="font-size:36px">Último</span><span style="font-size:36px">paso/</span></div></div>
+    return `<div class="hero reg" data-trama="0.34">${hero("registro")}${tags("✓")}${boxes(["Último", "paso/"], "claro")}</div>
      <form class="form" id="frm" novalidate>
       <div class="summary"><div><b>${cargados}/${ab.length}</b>Partidos</div><div><b>${pq}/${C.HISTORIAS.length}</b>Preguntas</div><div><b>${C.JORNADAS.filter(j => !cerrada(j)).length}</b>Jornadas</div></div>
       ${miss}
