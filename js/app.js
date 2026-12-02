@@ -25,7 +25,7 @@
   if (qs.get("origen")) st.origen = qs.get("origen").slice(0, 30);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
-  /* ---------- pantallas de la cartilla ---------- */
+  /* ---------- pantallas del prode ---------- */
   const S = [{ id: "portada" }, { id: "reglas" }];
   C.JORNADAS.forEach((j, i) => { S.push({ id: "j" + j.n, k: "j", j }); if (C.HISTORIAS[i]) S.push({ id: "h" + C.HISTORIAS[i].n, k: "h", h: C.HISTORIAS[i] }); });
   S.push({ id: "registro" }, { id: "final" });
@@ -33,7 +33,7 @@
 
   const tags = a => `<div class="tags"><span class="tag"><b>${a}</b><span>culs →</span></span><span class="tag"><span>prode culs →</span></span></div>`;
   const boxes = (t, c, extra) => `<div class="boxes ${c} ${extra || ""}">${t.map(x => `<span>${x}</span>`).join("")}</div>`;
-  const hero = (img, alt, frac) => `<img class="photo" src="img/${img}.jpg" alt="${esc(alt || "")}">`;
+  const hero = (img, alt, foco) => `<img class="photo" src="img/${img}.jpg" alt="${esc(alt || "")}"${foco ? ` style="object-position:${foco}"` : ""}>`;
 
   function completo(m) { const p = st.p[m.id]; return p && p.l != null && p.v != null && p.c; }
   function abiertos() { return C.JORNADAS.flatMap(j => j.partidos).filter(m => !cerradoP(m)); }
@@ -58,8 +58,8 @@
       <div class="meta"><div class="marca"><span class="logo" role="img" aria-label="CULS"></span><small>PRODE</small></div><span class="sub">${C.EVENTO}<br>${C.SEDE} ${C.FECHAS}</span></div></div>
       <div class="foot">
         <div class="just">Pronosticá los partidos. Conocé la marca. <span class="hl">Acertá el juego.</span></div>
-        ${env ? `<a class="cta" href="#/mi-cartilla">Ver mi cartilla <span>→</span></a>` : `<button class="cta naranja" type="button" data-go="1">${st.i > 1 ? "Seguir mi prode" : "Jugá al prode"} <span>→</span></button>`}
-        <div class="alt"><a class="link" href="#/tablas">Ver las tablas</a><a class="link" href="#/mi-cartilla">Ya jugué</a></div>
+        ${env ? `<a class="cta" href="#/mi-prode">Ver mi prode <span>→</span></a>` : `<button class="cta naranja" type="button" data-go="1">${st.i > 1 ? "Seguir mi prode" : "Jugá al prode"} <span>→</span></button>`}
+        <div class="alt"><a class="link" href="#/tablas">Ver las tablas</a><a class="link" href="#/mi-prode">Ya jugué</a></div>
       </div></div>`;
   }
 
@@ -77,11 +77,11 @@
      <h3 class="sec">Premios</h3>
      <div class="prizes">
       <div class="prize"><span class="n"></span><div><h4>Premio del día</h4><p>Se sortea a través de nuestras redes sociales entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada.</p></div></div>
-      <div class="prize big"><span class="n"></span><div><h4>Un año de sponsoreo CULS</h4><p>Para quien termine primero en la tabla general.</p></div></div>
+      <div class="prize big"><span class="n"></span><div><h4>Año deportivo 2027 sponsoreado</h4><p>Para quien termine primero en la tabla general.</p></div></div>
      </div>
-     <p class="note-s">Cargás toda la cartilla de una vez y la enviás con tus datos. Una vez enviada no se puede cambiar.</p>
+     <p class="note-s">Cargás todo el prode de una vez y lo enviás con tus datos. Una vez enviado no se puede cambiar.</p>
      <p class="note-s">Cada partido se cierra a la hora en que empieza. Si te sumás con el torneo empezado, los partidos que ya cerraron quedan bloqueados y suman 0.</p>
-     <p class="note-s">Las preguntas sobre CULS no suman puntos, pero son obligatorias para enviar la cartilla.</p>
+     <p class="note-s">Las preguntas sobre CULS no suman puntos, pero son obligatorias para enviar el prode.</p>
      <p class="note-s">Todo el detalle está en las <a href="bases.html" target="_blank" rel="noopener">bases y condiciones</a>.</p>
      </div></div>`;
   }
@@ -105,10 +105,10 @@
        <div class="pick">${cerr ? "Este partido ya empezó: no se puede pronosticar." : predText(m, p)}</div></div>`;
     }).join("");
     const abiertosJ = j.partidos.filter(m => !cerradoP(m)), done = abiertosJ.every(completo);
-    const foot = st.enviada ? '<span class="chip ok">Cartilla enviada</span>'
+    const foot = st.enviada ? '<span class="chip ok">Prode enviado</span>'
       : !abiertosJ.length ? '<span class="chip lock">Jornada cerrada</span> Suma 0 puntos para quien se sumó después.'
-      : done ? '<span class="chip ok">Jornada cargada</span>' : "Cargá los partidos abiertos para poder enviar la cartilla.";
-    return `<div class="jhero hero" data-trama="0.36">${hero(j.img)}${tags(pad2(j.n) + "/" + pad2(C.JORNADAS.length))}
+      : done ? '<span class="chip ok">Jornada cargada</span>' : "Cargá los partidos abiertos para poder enviar el prode.";
+    return `<div class="jhero hero"${j.trama === 0 ? "" : ` data-trama="${j.trama || 0.36}"`}>${hero(j.img, "", j.foco)}${tags(pad2(j.n) + "/" + pad2(C.JORNADAS.length))}
      <div class="num"><span class="sym"></span><span>Jornada ${pad2(j.n)}</span></div>${boxes(j.titulo, j.color)}</div>
      <div class="jmeta"><span>${j.fecha}</span>${cerrada(j) ? '<span class="close off">Cerrada</span>' : '<span class="close">Cada partido cierra cuando empieza</span>'}</div>
      ${ms}<div class="jfoot">${foot}</div>`;
@@ -120,12 +120,12 @@
     const lines = h.lineas ? `<div class="txt">${h.lineas.map(l => `<div class="just">${l[1] ? `<span class="hl">${l[0]}</span>` : l[0]}</div>`).join("")}</div>` : "";
     const feat = h.logo ? `<div class="feat"><span class="logo" role="img" aria-label="Logo CULS"></span><div class="cap">Bloques con bordes redondeados y contraformas que separan las letras.</div></div>` : "";
     const mats = h.materiales ? `<div class="mats">${h.materiales.map(m => `<div><b>${m[0]}</b><span>${m[1]}</span></div>`).join("")}</div><div class="models">${h.modelos.map(m => `<div><b>${m[0]}</b>${m[1]}</div>`).join("")}</div>` : "";
-    return `<div class="story"><div class="shero hero">${hero(h.img)}${tags("H" + h.n)}${boxes(h.titulo, h.color)}</div>
+    return `<div class="story"><div class="shero hero">${hero(h.img, "", h.foco)}${tags("H" + h.n)}${boxes(h.titulo, h.color)}</div>
      <div class="chap"><span>Historia ${pad2(h.n)}</span><span>${h.cap}</span></div>
      ${lines}${h.bajada ? `<div class="txt"><p class="lead">${h.bajada}</p></div>` : ""}${feat}${mats}
      <div class="quiz"><div class="h"><span class="sym"></span>Pregunta CULS</div><p class="qq">${h.pregunta}</p>
-      <div class="opts" role="group" aria-label="${esc(h.pregunta)}">${h.opciones.map((o, k) => `<button type="button" data-a="h${h.n}|${k}" ${st.enviada ? "disabled" : ""} aria-pressed="${a === o}">${o}</button>`).join("")}</div>
-      <div class="saved">${a ? "Respuesta guardada." : "Elegí una opción."}</div></div></div>`;
+      <div class="opts${h.opciones.some(o => o.length > 32) ? " largas" : ""}" role="group" aria-label="${esc(h.pregunta)}">${h.opciones.map((o, k) => `<button type="button" data-a="h${h.n}|${k}" ${st.enviada ? "disabled" : ""} aria-pressed="${a === o}">${o}</button>`).join("")}</div>
+      <div class="saved${a && h.alResponder ? " dato" : ""}">${a ? (h.alResponder || "Respuesta guardada.") : "Elegí una opción."}</div></div></div>`;
   }
 
   /* ----- registro ----- */
@@ -143,13 +143,13 @@
       </div>
       <div class="field"><label for="f-dni">DNI o pasaporte</label><input id="f-dni" autocomplete="off" autocapitalize="characters" value="${esc(f.dni)}" placeholder="DNI sin puntos o número de pasaporte"></div>
       <div class="field"><label for="f-mail">Mail</label><input id="f-mail" type="email" inputmode="email" autocomplete="email" value="${esc(f.mail)}" placeholder="Para avisarte si ganás"></div>
-      <div class="field"><label for="f-club">Club en el que jugás</label><input id="f-club" autocomplete="off" value="${esc(f.club || "")}" placeholder="Si no jugás, dejalo vacío"></div>
+      <div class="field"><label for="f-club">Club en el que jugás</label><input id="f-club" autocomplete="off" value="${esc(f.club || "")}" placeholder="Tu club o equipo de hockey"></div>
       <div class="field"><label for="f-ig">Instagram</label><input id="f-ig" autocomplete="off" autocapitalize="off" value="${esc(f.ig)}" placeholder="@usuario"></div>
       <label class="check"><input id="f-sigo" type="checkbox" ${f.sigo ? "checked" : ""}><span>Sigo a <a href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener"><b>@${C.INSTAGRAM}</b></a> en Instagram.<small class="sub-c">Es obligatorio para participar.</small></span></label>
       <label class="check"><input id="f-acepto" type="checkbox" ${f.acepto ? "checked" : ""}><span>Acepto las <a href="bases.html" target="_blank" rel="noopener">bases y condiciones</a>. Participación gratuita, sin obligación de compra.</span></label>
       <label class="check"><input id="f-promos" type="checkbox" ${f.promos ? "checked" : ""}><span>Acepto recibir promociones y novedades de CULS por mail.</span></label>
       <div class="err" id="err" role="alert"></div>
-      <button class="cta" type="submit" id="send">Enviar mi cartilla <span>→</span></button>
+      <button class="cta" type="submit" id="send">ENVIAR MI PRODE <span>→</span></button>
      </form>`;
   }
 
@@ -157,18 +157,18 @@
   function vFinal() {
     return `<div class="fin"><div class="hero" data-trama="0.4">${hero("fin")}${tags("FIN")}${boxes(["Ya estás", "jugando/"], "verde")}</div>
      <div class="pad">
-      <div class="eyebrow">Cartilla enviada</div>
-      <div class="notice">Tu prode quedó guardado con el documento ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea a través de nuestras redes entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada, y quien termine primero en la tabla general gana un año de sponsoreo CULS.</div>
+      <div class="eyebrow">Prode enviado</div>
+      <div class="notice">Tu prode quedó guardado con el documento ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea a través de nuestras redes entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada, y quien termine primero en la tabla general gana el año deportivo 2027 sponsoreado por CULS.</div>
       <div class="notice stand"><b>Visitanos en el stand.</b><br>Estamos al lado de la cancha de hockey del Kempes.</div>
       <div class="btns">
        <a class="cta" href="#/tablas">Ver las tablas <span>→</span></a>
-       <a class="cta dark" href="#/mi-cartilla">Ver mi cartilla <span>→</span></a>
+       <a class="cta dark" href="#/mi-prode">Ver mi prode <span>→</span></a>
        <a class="link" href="https://instagram.com/${C.INSTAGRAM}" target="_blank" rel="noopener">Seguí los resultados en @${C.INSTAGRAM}</a>
       </div>
      </div></div>`;
   }
 
-  /* ---------- vistas fuera de la cartilla ---------- */
+  /* ---------- vistas fuera del prode ---------- */
   const T = { tab: "dia", jornada: null, data: null, res: null };
 
   async function vTablas() {
@@ -191,7 +191,7 @@
         ${yo && yo.pos > 30 ? `<div class="cut">Tu puesto</div>${fila(yo)}` : ""}</div>`;
     }
     const info = T.tab === "general"
-      ? `Suma de todas las jornadas jugadas. Quien termine primero gana un año de sponsoreo CULS. Si hay empate, gana quien tenga más resultados exactos, después la menor diferencia de goles y, por último, quien envió la cartilla antes.`
+      ? `Suma de todas las jornadas jugadas. Quien termine primero gana el año deportivo 2027 sponsoreado por CULS. Si hay empate, gana quien tenga más resultados exactos, después la menor diferencia de goles y, por último, quien envió su prode antes.`
       : `Puntos de la jornada ${T.jornada || ""}. ${maxDia >= C.SORTEO_MIN_PUNTOS ? `Entran al sorteo del día quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más.` : "Nadie llegó a " + C.SORTEO_MIN_PUNTOS + " puntos: entran al sorteo quienes hicieron el puntaje más alto."}`;
     return `<div class="thead">${boxes(["Las", "tablas/"], "inv")}
       <div class="tabs" role="group" aria-label="Tabla"><button type="button" data-tab="dia" aria-pressed="${T.tab === "dia"}">Del día</button><button type="button" data-tab="general" aria-pressed="${T.tab === "general"}">General</button></div></div>
@@ -219,14 +219,14 @@
       res = `<div class="me-head"><div><b>${r.posicion.pts}</b>Puntos</div><div><b>${r.posicion.pos}º</b>de ${r.total}</div><div><b>${r.posicion.jugadas}</b>Jornadas</div></div>
         <p class="note-s">${esc(c.nombre)} ${esc(c.apellido)}</p>${jor}`;
     }
-    return `<div class="thead">${boxes(["Mi", "cartilla/"], "inv")}</div>
+    return `<div class="thead">${boxes(["Mi", "prode/"], "inv")}</div>
      <div class="pad">
       <form class="form" id="frmMi" novalidate style="padding:0">
-       <div class="field"><label for="m-dni">DNI o pasaporte</label><input id="m-dni" autocapitalize="characters" value="${esc(M.dni || st.dniEnviado)}" placeholder="El mismo que cargaste en la cartilla"></div>
+       <div class="field"><label for="m-dni">DNI o pasaporte</label><input id="m-dni" autocapitalize="characters" value="${esc(M.dni || st.dniEnviado)}" placeholder="El mismo que cargaste en el prode"></div>
        <div class="field"><label for="m-mail">Mail con el que te anotaste</label><input id="m-mail" type="email" inputmode="email" value="${esc(M.mail || (st.enviada ? st.f.mail : ""))}"></div>
        <div class="err" role="alert">${esc(M.err)}</div>
        <button class="cta dark" type="submit">Consultar <span>→</span></button>
-       ${D.modo === "demo" ? `<p class="note-s">Versión de muestra: probá con el documento 30000000 para ver una cartilla de ejemplo.</p>` : ""}
+       ${D.modo === "demo" ? `<p class="note-s">Versión de muestra: probá con el documento 30000000 para ver un prode de ejemplo.</p>` : ""}
       </form>
       ${res}
      </div>`;
@@ -242,7 +242,8 @@
       const x = c.getContext("2d"); x.scale(dpr, dpr);
       const o = document.createElement("canvas"); o.width = W; o.height = H; const ox = o.getContext("2d");
       const r = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * r, ih = img.naturalHeight * r;
-      ox.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih); let data; try { data = ox.getImageData(0, 0, w, H).data; } catch (e) { return; }
+      const pos = (img.style.objectPosition || "50% 50%").split(" ").map(v => parseFloat(v) / 100);
+      ox.drawImage(img, (W - iw) * (isNaN(pos[0]) ? .5 : pos[0]), (H - ih) * (isNaN(pos[1]) ? .5 : pos[1]), iw, ih); let data; try { data = ox.getImageData(0, 0, w, H).data; } catch (e) { return; }
       x.fillStyle = "#2A2B28"; x.fillRect(0, 0, w, H);
       const step = 8;
       for (let yy = step / 2; yy < H; yy += step) for (let xx = step / 2; xx < w; xx += step) {
@@ -256,7 +257,7 @@
   }
 
   /* ---------- render ---------- */
-  function ruta() { const h = location.hash.replace(/^#\/?/, ""); return h === "tablas" ? "tablas" : h === "mi-cartilla" ? "mi" : "cartilla"; }
+  function ruta() { const h = location.hash.replace(/^#\/?/, ""); return h === "tablas" ? "tablas" : (h === "mi-prode" || h === "mi-cartilla") ? "mi" : "cartilla"; }
 
   async function render(keep) {
     const r = ruta(); const v = $("#view"); const y = window.scrollY;
@@ -280,7 +281,7 @@
     const nb = $("#navbar");
     if (r !== "cartilla") {
       nb.hidden = false;
-      nb.innerHTML = `<button type="button" data-home>← Prode</button><div class="prog"></div><button type="button" class="next" data-route="${r === "tablas" ? "mi-cartilla" : "tablas"}">${r === "tablas" ? "Mi cartilla" : "Tablas"} →</button>`;
+      nb.innerHTML = `<button type="button" data-home>← Prode</button><div class="prog"></div><button type="button" class="next" data-route="${r === "tablas" ? "mi-prode" : "tablas"}">${r === "tablas" ? "Mi prode" : "Tablas"} →</button>`;
       return;
     }
     const s = S[st.i];
@@ -336,7 +337,7 @@
       M.dni = limpiarDni($("#m-dni").value); M.mail = $("#m-mail").value.trim(); M.err = ""; M.out = null;
       if (!docOk(M.dni)) { M.err = "Revisá el documento: DNI sin puntos o número de pasaporte."; render(true); return; }
       const r = await D.buscar(M.dni, M.mail);
-      if (!r.ok) M.err = r.error === "red" ? "No pudimos conectarnos. Revisá tu conexión y probá de nuevo." : "No encontramos una cartilla con ese documento y ese mail.";
+      if (!r.ok) M.err = r.error === "red" ? "No pudimos conectarnos. Revisá tu conexión y probá de nuevo." : "No encontramos un prode con ese documento y ese mail.";
       else M.out = { ...r, res: await D.resultados() };
       render(true); return;
     }
@@ -354,11 +355,11 @@
     if (!f.acepto) { err.textContent = "Para participar tenés que aceptar las bases y condiciones."; return; }
 
     const pronos = {}; abiertos().forEach(m => { const p = st.p[m.id]; pronos[m.id] = { l: p.l, v: p.v, c: p.c }; });
-    const btn = $("#send"); btn.disabled = true; btn.firstChild.textContent = "Enviando… ";
+    const btn = $("#send"); btn.disabled = true; btn.firstChild.textContent = "ENVIANDO… ";
     const r = await D.enviarCartilla({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), dni, mail: f.mail.trim().toLowerCase(), ig, club: (f.club || "").trim().slice(0, 80), promos: !!f.promos, sigo: f.sigo, acepto: f.acepto, origen: st.origen || "directo", pronos, resp: { ...st.a } });
     if (!r.ok) {
-      btn.disabled = false; btn.firstChild.textContent = "Enviar mi cartilla ";
-      err.innerHTML = r.error === "dni" ? `Ya hay una cartilla enviada con ese documento. Si es la tuya, consultala en <a href="#/mi-cartilla">Mi cartilla</a>.`
+      btn.disabled = false; btn.firstChild.textContent = "ENVIAR MI PRODE ";
+      err.innerHTML = r.error === "dni" ? `Ya hay un prode enviado con ese documento. Si es el tuyo, consultalo en <a href="#/mi-prode">Mi prode</a>.`
         : r.error === "datos" ? "Revisá tus datos: alguno no tiene el formato correcto." : "No se pudo enviar. Revisá tu conexión y probá de nuevo.";
       return;
     }

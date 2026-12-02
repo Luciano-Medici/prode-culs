@@ -175,6 +175,8 @@ h3.sec:first-child{margin-top:4px}
 .quiz p.qq{font-family:var(--display);font-variation-settings:"wdth" 86;font-weight:650;font-size:22px;letter-spacing:-.04em;line-height:1.02;margin:8px 0 12px;text-wrap:balance}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .opts button{border:1px solid var(--negro);background:transparent;padding:11px 8px;font-size:13px;text-align:left}
+.opts.largas{grid-template-columns:1fr}
+.saved.dato{color:var(--negro);font-weight:600;font-size:13.5px;line-height:1.4}
 .opts button[aria-pressed="true"]{background:var(--negro);color:var(--blanco)}
 .saved{font-size:12px;margin-top:9px;color:var(--tinta-suave);min-height:16px}
 
@@ -231,7 +233,7 @@ h3.sec:first-child{margin-top:4px}
 .rank .cut{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-suave);padding:10px 0 4px;border-bottom:2px solid var(--negro)}
 .empty-s{padding:26px 18px;text-align:center;color:var(--tinta-suave);font-size:14px;line-height:1.5}
 
-/* ---------- mi cartilla ---------- */
+/* ---------- mi prode ---------- */
 .me-head{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:14px}
 .me-head div{background:var(--negro);color:var(--blanco);padding:10px 8px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
 .me-head b{display:block;font-family:var(--display);font-variation-settings:"wdth" 86;font-weight:700;font-size:28px;letter-spacing:-.04em;text-transform:none;font-variant-numeric:tabular-nums}
@@ -267,6 +269,7 @@ h3.sec:first-child{margin-top:4px}
 
   /* títulos más grandes sobre la foto */
   .view .hero .boxes span{font-size:clamp(46px,4.6vw,76px)!important}
+  .view .jhero .boxes span{font-size:clamp(40px,3.6vw,60px)!important}
   .cover .titular{left:clamp(20px,3vw,48px);right:auto;bottom:clamp(140px,19vh,190px);gap:14px}
   .cover .titular .boxes.b2 span{font-size:clamp(34px,3.4vw,56px)!important}
   .cover .meta{left:clamp(20px,3vw,48px);right:clamp(20px,3vw,48px);bottom:clamp(20px,4vh,40px)}
@@ -290,7 +293,7 @@ h3.sec:first-child{margin-top:4px}
   .story .feat,.quiz{padding:18px}
   .form{padding:48px 0 32px}
 
-  /* tablas y mi cartilla: el encabezado oscuro pasa a la izquierda */
+  /* tablas y mi prode: el encabezado oscuro pasa a la izquierda */
   .view>.thead{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:48px clamp(24px,4vw,72px)}
   .view>.thead .boxes span{font-size:clamp(56px,5.5vw,92px)}
   .view>.thead .tabs{max-width:420px}

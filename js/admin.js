@@ -158,7 +158,7 @@
       <p class="muted">Solo las personas que tildaron "Acepto recibir promociones". Columnas listas para importar en Mailchimp, Brevo o similar: Email, Nombre, Apellido, Instagram, Club, Origen y Fecha de alta. Quien no aceptó promociones no aparece en este archivo.</p>
       <div class="bar"><button class="btn v" type="button" data-mailing>Descargar contactos para email marketing (CSV)</button><span class="msg" id="mMsg"></span></div>
       <h2 class="h">Borrar datos de prueba</h2>
-      <p class="muted">Borra todas las cartillas y todos los resultados cargados. Usalo solo antes de lanzar, después de las pruebas. No se puede deshacer.</p>
+      <p class="muted">Borra todos los prodes enviados y todos los resultados cargados. Usalo solo antes de lanzar, después de las pruebas. No se puede deshacer.</p>
       <div class="bar"><input class="inp" id="confBorrar" placeholder="Escribí BORRAR" autocomplete="off"><button class="btn r" type="button" data-borrartodo>Borrar todo</button><span class="msg" id="bMsg"></span></div>`;
   }
 
@@ -256,7 +256,7 @@
 
     // pie
     x.font = "600 30px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
-    x.fillText(dia ? `Entran al sorteo del día quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más.` : "El primero gana un año de sponsoreo CULS.", M, 1800);
+    x.fillText(dia ? `Entran al sorteo del día quienes hicieron ${C.SORTEO_MIN_PUNTOS} puntos o más.` : "El primero gana el año deportivo 2027 sponsoreado.", M, 1800);
     x.fillStyle = COL.verde; x.fillText("@" + C.INSTAGRAM, M, 1846);
 
     const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
@@ -300,7 +300,7 @@
         x.fillText(u, px + fs * 1.9, py);
       });
       x.font = "600 30px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
-      x.fillText(`${n} ${n === 1 ? "participante" : "participantes"}, numerados por orden de envío de la cartilla.`, M, 1800);
+      x.fillText(`${n} ${n === 1 ? "participante" : "participantes"}, numerados por orden de envío del prode.`, M, 1800);
       x.fillStyle = COL.verde; x.fillText("@" + C.INSTAGRAM, M, 1846);
       const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
       a.download = `prode-culs-sorteo-jornada-${j.n}${partes > 1 ? "-parte-" + (k + 1) : ""}-${hoy()}.png`; document.body.appendChild(a); a.click(); a.remove();
@@ -404,9 +404,9 @@
       if (t.hasAttribute("data-borrartodo")) {
         const v = $("#confBorrar").value.trim();
         if (v !== "BORRAR") { $("#bMsg").textContent = "Escribí BORRAR en mayúsculas para confirmar."; return; }
-        if (!confirm("Se borran TODAS las cartillas y TODOS los resultados. ¿Seguro?")) return;
+        if (!confirm("Se borran TODOS los prodes y TODOS los resultados. ¿Seguro?")) return;
         const r = await rpc("admin_borrar_todo", { p_confirmar: "BORRAR" });
-        await cargar(); await render(); setTimeout(() => { const m = $("#bMsg"); if (m) m.textContent = `Listo: se borraron ${r.borrados} cartillas.`; }, 0);
+        await cargar(); await render(); setTimeout(() => { const m = $("#bMsg"); if (m) m.textContent = `Listo: se borraron ${r.borrados} prodes.`; }, 0);
         return;
       }
     } catch (err) {
