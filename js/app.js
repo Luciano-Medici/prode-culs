@@ -53,7 +53,7 @@
     return `<div class="cover"><div class="hero" data-trama="0.38">${hero("cover", "Jugadora con palo CULS al hombro")}${tags("00")}
       <div class="titular">
         ${boxes(["Ganá un año", "de sponsoreo/"], "naranja")}
-        ${boxes(["Acertá el", "juego."], "naranja", "b2")}
+        ${boxes(["Jugá al", "prode."], "naranja", "b2")}
       </div>
       <div class="meta"><div class="marca"><span class="logo" role="img" aria-label="CULS"></span><small>PRODE</small></div><span class="sub">${C.EVENTO}<br>${C.SEDE} ${C.FECHAS}</span></div></div>
       <div class="foot">
@@ -159,6 +159,7 @@
      <div class="pad">
       <div class="eyebrow">Prode enviado</div>
       <div class="notice">Tu prode quedó guardado con el documento ${esc(st.dniEnviado)}. Ya no se puede modificar.<br><br>Después de cada jornada se actualizan las tablas. El premio del día se sortea a través de nuestras redes entre quienes hagan ${C.SORTEO_MIN_PUNTOS} puntos o más en la jornada, y quien termine primero en la tabla general gana el año deportivo 2027 sponsoreado por CULS.</div>
+      <a class="notice web" href="${C.WEB}" target="_blank" rel="noopener"><b>Conocé todo CULS.</b><br>Visitá nuestro sitio web: <span class="u">${C.WEB.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span> →</a>
       <div class="notice stand"><b>Visitanos en el stand.</b><br>Estamos al lado de la cancha de hockey del Kempes.</div>
       <div class="btns">
        <a class="cta" href="#/tablas">Ver las tablas <span>→</span></a>

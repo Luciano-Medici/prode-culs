@@ -207,6 +207,8 @@ h3.sec:first-child{margin-top:4px}
 .fin .hero .boxes{position:absolute;left:14px;bottom:14px;z-index:3}
 .fin .hero .boxes span{font-size:40px}
 .notice{background:var(--negro);color:var(--blanco);padding:12px 14px;font-size:13.5px;line-height:1.5;margin-top:8px}
+.notice.web{display:block;background:var(--gris);color:var(--negro);text-decoration:none}
+.notice.web .u{text-decoration:underline;text-underline-offset:3px;font-weight:700}
 .notice.stand{background:var(--rojo);color:var(--negro)}
 .btns{display:grid;gap:8px;margin-top:14px}
 
