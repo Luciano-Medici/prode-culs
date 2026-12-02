@@ -30,7 +30,7 @@ window.CONFIG = {
 
   EQUIPOS: { ARG: "Argentina", CHN: "China", GBR: "Gran Bretaña", FRA: "Francia" },
 
-  /* FIXTURE DE EJEMPLO: reemplazar por el oficial cuando la FIH lo publique.
+  /* FIXTURE OFICIAL de la ventana de Córdoba (horario argentino).
      "dia" es la fecha de la jornada y "hora" la de inicio de cada partido (hora argentina).
      Cada partido se cierra justo a la hora en que empieza.
      "foco" mueve el encuadre de la foto; "trama: 0" saca la trama de puntos en esa jornada. */
@@ -38,33 +38,33 @@ window.CONFIG = {
     { n: 1, fecha: "Mar 08.12", dia: "2026-12-08", img: "j1", color: "verde", trama: 0, foco: "35% 50%",
       titulo: ["Quedarte", "quieto no", "es una", "opción."],
       partidos: [
-        { id: "1a", cat: "Las Leonas", local: "ARG", visita: "CHN", hora: "19:00" },
-        { id: "1b", cat: "Los Leones", local: "ARG", visita: "FRA", hora: "21:30" } ] },
+        { id: "1a", cat: "Masculino", local: "FRA", visita: "GBR", hora: "19:00" },
+        { id: "1b", cat: "Femenino", local: "CHN", visita: "GBR", hora: "21:30" } ] },
     { n: 2, fecha: "Mié 09.12", dia: "2026-12-09", img: "j2", color: "verde",
       titulo: ["El corazón", "también", "juega."],
       partidos: [
-        { id: "2a", cat: "Las Leonas", local: "ARG", visita: "GBR", hora: "19:00" },
-        { id: "2b", cat: "Los Leones", local: "ARG", visita: "GBR", hora: "21:30" } ] },
+        { id: "2a", cat: "Los Leones", local: "ARG", visita: "FRA", hora: "19:00" },
+        { id: "2b", cat: "Las Leonas", local: "ARG", visita: "CHN", hora: "21:30" } ] },
     { n: 3, fecha: "Jue 10.12", dia: "2026-12-10", img: "j3", color: "rojo",
       titulo: ["El disfrute", "es parte de", "la estrategia/"],
       partidos: [
-        { id: "3a", cat: "Femenino", local: "CHN", visita: "GBR", hora: "19:00" },
-        { id: "3b", cat: "Masculino", local: "FRA", visita: "GBR", hora: "21:30" } ] },
+        { id: "3a", cat: "Los Leones", local: "ARG", visita: "GBR", hora: "19:00" },
+        { id: "3b", cat: "Las Leonas", local: "ARG", visita: "GBR", hora: "21:30" } ] },
     { n: 4, fecha: "Vie 11.12", dia: "2026-12-11", img: "j4", color: "verde", trama: 0, foco: "0% 50%",
       titulo: ["No jugás", "contra otros.", "Jugás con", "otros."],
       partidos: [
-        { id: "4a", cat: "Las Leonas", local: "ARG", visita: "CHN", hora: "19:00" },
-        { id: "4b", cat: "Los Leones", local: "ARG", visita: "FRA", hora: "21:30" } ] },
+        { id: "4a", cat: "Masculino", local: "GBR", visita: "FRA", hora: "19:00" },
+        { id: "4b", cat: "Femenino", local: "GBR", visita: "CHN", hora: "21:30" } ] },
     { n: 5, fecha: "Sáb 12.12", dia: "2026-12-12", img: "j5", color: "claro",
       titulo: ["Exhalá", "la presión."],
       partidos: [
-        { id: "5a", cat: "Las Leonas", local: "ARG", visita: "GBR", hora: "19:00" },
-        { id: "5b", cat: "Los Leones", local: "ARG", visita: "GBR", hora: "21:30" } ] },
+        { id: "5a", cat: "Los Leones", local: "ARG", visita: "FRA", hora: "19:00" },
+        { id: "5b", cat: "Las Leonas", local: "ARG", visita: "CHN", hora: "21:30" } ] },
     { n: 6, fecha: "Dom 13.12", dia: "2026-12-13", img: "j6", color: "rojo", trama: 0, foco: "50% 30%",
       titulo: ["Ganar el", "partido y ganar", "amigos/"],
       partidos: [
-        { id: "6a", cat: "Femenino", local: "CHN", visita: "GBR", hora: "19:00" },
-        { id: "6b", cat: "Masculino", local: "FRA", visita: "GBR", hora: "21:30" } ] }
+        { id: "6a", cat: "Los Leones", local: "ARG", visita: "GBR", hora: "19:00" },
+        { id: "6b", cat: "Las Leonas", local: "ARG", visita: "GBR", hora: "21:30" } ] }
   ],
 
   /* Historias entre jornadas. La pregunta del final NO suma puntos ni desempata, pero es obligatoria.

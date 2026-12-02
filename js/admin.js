@@ -241,13 +241,13 @@
 
     // top 10
     const top = (S.rows || []).slice(0, 10);
-    const pub = r => (r.nombre || "").trim().split(/\s+/)[0] + " " + (r.apellido || "").trim().charAt(0).toUpperCase() + ".";
     let ry = 960;
     top.forEach(r => {
       x.font = "700 44px Archivo, Arial"; x.fillStyle = r.pos <= 3 ? COL.naranja : COL.gris; x.textAlign = "left";
       x.fillText(String(r.pos).padStart(2, "0"), M, ry);
       x.font = "600 46px 'Hanken Grotesk', Arial"; x.fillStyle = COL.blanco;
-      x.fillText(pub(r), M + 110, ry);
+      let u = "@" + (r.ig || ""); while (x.measureText(u).width > W - 2 * M - 110 - 190 && u.length > 4) u = u.slice(0, -2) + "…";
+      x.fillText(u, M + 110, ry);
       x.font = "700 60px Archivo, Arial"; x.textAlign = "right"; x.fillStyle = COL.blanco;
       x.fillText(String(r.pts), W - M, ry + 4); const wp = x.measureText(String(r.pts)).width;
       x.font = "600 20px 'Hanken Grotesk', Arial"; x.fillStyle = COL.gris; x.fillText("PTS", W - M - wp - 14, ry);
