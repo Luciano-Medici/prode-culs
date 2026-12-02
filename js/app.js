@@ -53,7 +53,7 @@
     return `<div class="cover"><div class="hero" data-trama="0.38">${hero("cover", "Jugadora con palo CULS al hombro")}${tags("00")}
       <div class="titular">
         ${boxes(["Ganá un año", "de sponsoreo/"], "naranja")}
-        ${boxes(["Jugá al", "prode."], "naranja", "b2")}
+        ${boxes(["Acertá el", "juego."], "naranja", "b2")}
       </div>
       <div class="meta"><div class="marca"><span class="logo" role="img" aria-label="CULS"></span><small>PRODE</small></div><span class="sub">${C.EVENTO}<br>${C.SEDE} ${C.FECHAS}</span></div></div>
       <div class="foot">
