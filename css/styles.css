@@ -176,6 +176,12 @@ h3.sec:first-child{margin-top:4px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .opts button{border:1px solid var(--negro);background:transparent;padding:11px 8px;font-size:13px;text-align:left}
 .opts.largas{grid-template-columns:1fr}
+.opts button.bien[aria-pressed],.opts button.correcta{background:var(--verde);border-color:var(--verde);color:var(--negro);font-weight:700}
+.opts button.correcta{background:transparent;border:2px solid var(--verde)}
+.opts button.mal[aria-pressed]{background:var(--rojo);border-color:var(--rojo);color:var(--negro);text-decoration:line-through}
+.saved.ok b{color:#5d6e2c}
+.saved.no b{color:var(--rojo)}
+@media (prefers-reduced-motion:no-preference){.saved.sacudir{animation:sac .35s}@keyframes sac{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}}
 .saved.dato{color:var(--negro);font-weight:600;font-size:13.5px;line-height:1.4}
 .opts button[aria-pressed="true"]{background:var(--negro);color:var(--blanco)}
 .saved{font-size:12px;margin-top:9px;color:var(--tinta-suave);min-height:16px}

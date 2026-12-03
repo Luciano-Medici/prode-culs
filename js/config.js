@@ -68,14 +68,14 @@ window.CONFIG = {
   ],
 
   /* Historias entre jornadas. La pregunta del final NO suma puntos ni desempata, pero es obligatoria.
-     "foco" mueve el encuadre de la foto (posición horizontal y vertical). "alResponder" se muestra al elegir una opción.
+     "foco" mueve el encuadre de la foto (posición horizontal y vertical). "alResponder" se muestra cuando la persona acierta. Si se equivoca, tiene que elegir la correcta para seguir.
      "correcta" hay que confirmarla con CULS antes de publicar (null = sin definir). */
   HISTORIAS: [
     { n: 1, img: "h1", cap: "El origen", color: "inv",
       titulo: ["Creímos que", "todo estaba", "inventado."],
       lineas: [["Y aparecieron ellos."], ["Jordan, Aymar, Federer, Woods, Messi, Biles."], ["Irrumpieron en sus deportes", 1], ["y cambiaron el juego.", 1], ["Siempre soñamos con evolucionar el hockey."], ["Con reescribir la forma en que lo vivimos."]],
       bajada: "Así nace CULS: una marca de hockey hecha por gente que juega, para que el deporte se viva con más libertad.",
-      pregunta: "¿En qué año nace CULS?", opciones: ["2023", "2024", "2025", "2026"], correcta: null },
+      pregunta: "¿En qué año nace CULS?", opciones: ["2023", "2024", "2025", "2026"], correcta: "2026" },
     { n: 2, img: "h2", cap: "La marca", color: "rojo", logo: true, foco: "50% 22%",
       titulo: ["Mirá bien", "el logo."],
       bajada: "El logo de CULS es un bloque compacto de letras con bordes redondeados. Si lo mirás de nuevo, la C y la línea de abajo dibujan algo que conocés muy bien.",

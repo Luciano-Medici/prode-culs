@@ -22,6 +22,7 @@
   const KEY = "prode-culs-borrador";
   const st = { i: 0, p: {}, a: {}, f: { nombre: "", apellido: "", dni: "", mail: "", ig: "", club: "", sigo: false, acepto: false, promos: false }, enviada: false, dniEnviado: "", origen: "" };
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) Object.assign(st, s); } catch (e) {}
+  st.rev = st.rev || {}; // preguntas ya corregidas (se tocó Siguiente después de responder)
   if (qs.get("origen")) st.origen = qs.get("origen").slice(0, 30);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -38,7 +39,9 @@
   function completo(m) { const p = st.p[m.id]; return p && p.l != null && p.v != null && p.c; }
   function abiertos() { return C.JORNADAS.flatMap(j => j.partidos).filter(m => !cerradoP(m)); }
   function faltantes() { return C.JORNADAS.filter(j => j.partidos.some(m => !cerradoP(m) && !completo(m))); }
-  function sinResponder() { return C.HISTORIAS.filter(h => !st.a["h" + h.n]); }
+  // una pregunta está completa cuando tiene la respuesta correcta marcada
+  const bien = h => !h.correcta || st.a["h" + h.n] === h.correcta;
+  function sinResponder() { return C.HISTORIAS.filter(h => !st.a["h" + h.n] || !bien(h)); }
 
   function predText(m, p) {
     if (!p || p.l == null || p.v == null) return "Cargá el resultado para ver tu pronóstico.";
@@ -124,8 +127,30 @@
      <div class="chap"><span>Historia ${pad2(h.n)}</span><span>${h.cap}</span></div>
      ${lines}${h.bajada ? `<div class="txt"><p class="lead">${h.bajada}</p></div>` : ""}${feat}${mats}
      <div class="quiz"><div class="h"><span class="sym"></span>Pregunta CULS</div><p class="qq">${h.pregunta}</p>
-      <div class="opts${h.opciones.some(o => o.length > 32) ? " largas" : ""}" role="group" aria-label="${esc(h.pregunta)}">${h.opciones.map((o, k) => `<button type="button" data-a="h${h.n}|${k}" ${st.enviada ? "disabled" : ""} aria-pressed="${a === o}">${o}</button>`).join("")}</div>
-      <div class="saved${a && h.alResponder ? " dato" : ""}">${a ? (h.alResponder || "Respuesta guardada.") : "Elegí una opción."}</div></div></div>`;
+      <div class="opts${h.opciones.some(o => o.length > 32) ? " largas" : ""}" role="group" aria-label="${esc(h.pregunta)}">${h.opciones.map((o, k) => { const rev = st.rev["h" + h.n] && h.correcta && !st.enviada;
+        const cls = rev ? (o === h.correcta && a !== h.correcta ? "correcta" : a === o ? (o === h.correcta ? "bien" : "mal") : "") : "";
+        return `<button type="button" class="${cls}" data-a="h${h.n}|${k}" ${st.enviada ? "disabled" : ""} aria-pressed="${a === o}">${o}</button>`; }).join("")}</div>
+      ${msgPregunta(h, a)}</div></div>`;
+  }
+
+  function msgPregunta(h, a) {
+    const id = "h" + h.n;
+    if (!a) return `<div class="saved">Elegí una opción y tocá Siguiente.</div>`;
+    if (st.enviada || !h.correcta) return `<div class="saved">Respuesta guardada.</div>`;
+    if (!st.rev[id]) return `<div class="saved">Tocá Siguiente para ver si acertaste.</div>`;
+    if (a === h.correcta) return `<div class="saved dato ok"><b>¡Correcta!</b>${h.alResponder ? " " + h.alResponder : ""}</div>`;
+    return `<div class="saved dato no${st.insistio === id ? " sacudir" : ""}"><b>Casi.</b> La respuesta correcta es «${h.correcta}». Tocala para seguir.</div>`;
+  }
+
+  // En las historias, el primer Siguiente corrige la pregunta; si está mal, no deja avanzar hasta marcar la correcta.
+  function avanzar() {
+    const s = S[st.i];
+    if (s && s.k === "h" && !st.enviada && s.h.correcta) {
+      const id = "h" + s.h.n, a = st.a[id];
+      if (a && !st.rev[id]) { st.rev[id] = true; st.insistio = null; render(true); return; }
+      if (a && a !== s.h.correcta) { st.insistio = id; render(true); setTimeout(() => { st.insistio = null; }, 0); return; }
+    }
+    go(st.i + 1);
   }
 
   /* ----- registro ----- */
@@ -290,7 +315,7 @@
     nb.innerHTML = `<button id="prev" type="button" aria-label="Pantalla anterior">← Atrás</button>
       <div class="prog" aria-hidden="true">${S.slice(1, -1).map((x, i) => `<i class="${i + 1 <= st.i ? "on" : ""} ${x.k === "j" ? "j" : ""}"></i>`).join("")}</div>
       ${s.id === "registro" || s.id === "reglas" ? "" : `<button class="skip" type="button" data-go="${idx(st.enviada ? "final" : "registro")}">Ir al final</button>`}
-      ${s.id === "registro" ? "" : `<button id="next" class="next" type="button">Siguiente →</button>`}`;
+      ${s.id === "registro" ? "" : `<button id="next" class="next" type="button">${s.k === "h" && !st.enviada && s.h.correcta && st.a["h" + s.h.n] && !st.rev["h" + s.h.n] ? "Comprobar" : "Siguiente"} →</button>`}`;
     if (st.enviada && S[st.i + 1] && S[st.i + 1].id === "registro") { const n = $("#next"); if (n) n.textContent = "Listo →"; }
   }
 
@@ -309,7 +334,7 @@
     if (t.dataset.route) { location.hash = "#/" + t.dataset.route; return; }
     if (t.dataset.go != null) { go(+t.dataset.go); return; }
     if (t.id === "prev") { go(st.i - 1); return; }
-    if (t.id === "next") { go(st.i + 1); return; }
+    if (t.id === "next") { avanzar(); return; }
     if (t.dataset.tab) { T.tab = t.dataset.tab; render(true); return; }
     if (t.dataset.day) { T.jornada = +t.dataset.day; render(true); return; }
     if (st.enviada) return;
@@ -346,7 +371,7 @@
     const f = st.f, err = $("#err");
     const marcar = (id, msg) => { const el = $("#" + id); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } err.textContent = msg; };
     if (faltantes().length) { err.textContent = "Completá todos los partidos abiertos antes de enviar."; return; }
-    if (sinResponder().length) { err.textContent = "Respondé todas las preguntas sobre CULS antes de enviar: son obligatorias."; return; }
+    if (sinResponder().length) { err.textContent = "Respondé correctamente todas las preguntas sobre CULS antes de enviar: son obligatorias."; return; }
     if (!f.nombre.trim()) return marcar("f-nombre", "Falta tu nombre.");
     if (!f.apellido.trim()) return marcar("f-apellido", "Falta tu apellido.");
     const dni = limpiarDni(f.dni); if (!docOk(dni)) return marcar("f-dni", "Revisá el documento: DNI sin puntos o número de pasaporte.");
@@ -367,7 +392,7 @@
     st.enviada = true; st.dniEnviado = dni; st.miId = r.id; go(idx("final"));
   });
 
-  document.addEventListener("keydown", e => { if (ruta() !== "cartilla" || e.target.matches("input")) return; if (e.key === "ArrowRight" && S[st.i].id !== "registro" && st.i < S.length - 1) go(st.i + 1); if (e.key === "ArrowLeft") go(st.i - 1); });
+  document.addEventListener("keydown", e => { if (ruta() !== "cartilla" || e.target.matches("input")) return; if (e.key === "ArrowRight" && S[st.i].id !== "registro" && st.i < S.length - 1) avanzar(); if (e.key === "ArrowLeft") go(st.i - 1); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => document.querySelectorAll("[data-trama]").forEach(trama), 150); });
   window.addEventListener("hashchange", () => render());
 
